@@ -10,14 +10,6 @@ variable "resourceGroupName" {
   type = string
 }
 
-variable "sqlUsername" {
-  type = string
-}
-
-variable "sqlPassword" {
-  type = string
-}
-
 variable "databaseName" {
   type = string
 }
@@ -394,28 +386,6 @@ resource "azurerm_role_assignment" "pipeline_kv_secrets_officer" {
 resource "time_sleep" "kv_rbac_propagation" {
   depends_on      = [azurerm_role_assignment.pipeline_kv_secrets_officer]
   create_duration = "120s"
-}
-
-resource "azurerm_key_vault_secret" "sqlAdminPass" {
-  name                         = "sqlAdministratorPassword"
-  value                        = var.sqlPassword
-  key_vault_id                 = azurerm_key_vault.web.id
-
-  tags                         = local.tags
-  depends_on = [
-    time_sleep.kv_rbac_propagation
-  ]
-}
- 
-resource "azurerm_key_vault_secret" "sqlAdminUser" {
-  name                         = "sqlAdministratorUsername"
-  value                        = var.sqlUsername
-  key_vault_id                 = azurerm_key_vault.web.id
-
-  tags                         = local.tags
-  depends_on = [
-    time_sleep.kv_rbac_propagation
-  ]
 }
 
 resource "azurerm_key_vault_secret" "sqlGeoserverUsername" {
