@@ -18,7 +18,7 @@ A water resources management platform built with an ASP.NET Core 8 API backend a
 | Charts         | Vega / Vega-Lite                                              |
 | Infrastructure | Terraform (Azure), Helm, Docker, Azure DevOps CI/CD          |
 | Monitoring     | Datadog synthetic tests, Serilog structured logging           |
-| Testing        | MSTest (backend), Jasmine + Karma (frontend)                  |
+| Testing        | MSTest (backend), Vitest via ng test (frontend)               |
 
 ## Repository Structure
 
@@ -55,9 +55,10 @@ npm start              # Dev server at https://nebula.localhost.sitkatech.com:81
 npm run build          # Dev build
 npm run build-qa       # QA build (optimized)
 npm run build-prod     # Production build (optimized)
-npm test               # Jasmine/Karma unit tests
+npm test               # Unit tests (Vitest via ng test; npm run test:ci for a single run)
 npm run lint           # ESLint
 npm run lint-fix       # ESLint with auto-fix
+npm run lint:sanitizer # CI gate: no bypassSecurityTrust* outside shared/helpers/sanitize-html.ts
 ```
 
 ### Code Generation

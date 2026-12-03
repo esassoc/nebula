@@ -1,4 +1,5 @@
 ﻿using Nebula.Models.DataTransferObjects;
+using Nebula.Models.Helpers;
 using System.Linq;
 
 namespace Nebula.EFModels.Entities
@@ -20,7 +21,7 @@ namespace Nebula.EFModels.Entities
                 .SingleOrDefault(x => x.CustomRichTextTypeID == customRichTextTypeID);
 
             // null check occurs in calling endpoint method.
-            customRichText.CustomRichTextContent = customRichTextUpdateDto.CustomRichTextContent;
+            customRichText.CustomRichTextContent = RichTextSanitizer.Sanitize(customRichTextUpdateDto.CustomRichTextContent);
 
             dbContext.SaveChanges();
 

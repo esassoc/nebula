@@ -1,5 +1,6 @@
 ﻿
 using Nebula.Models.DataTransferObjects;
+using Nebula.Models.Helpers;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
@@ -77,7 +78,7 @@ namespace Nebula.EFModels.Entities
                 dbContext.CustomPageRoles.Where(x => x.CustomPageID == customPage.CustomPageID));
             customPage.CustomPageDisplayName = customPageUpsertDto.CustomPageDisplayName;
             customPage.CustomPageVanityUrl = customPageUpsertDto.CustomPageVanityUrl;
-            customPage.CustomPageContent = customPageUpsertDto.CustomPageContent;
+            customPage.CustomPageContent = RichTextSanitizer.Sanitize(customPageUpsertDto.CustomPageContent);
             customPage.MenuItemID = customPageUpsertDto.MenuItemID;
 
             AddViewableRolesForCustomPage(dbContext, customPage, customPageUpsertDto);
@@ -119,7 +120,7 @@ namespace Nebula.EFModels.Entities
             {
                 CustomPageDisplayName = customPageUpsertDto.CustomPageDisplayName,
                 CustomPageVanityUrl = customPageUpsertDto.CustomPageVanityUrl,
-                CustomPageContent = customPageUpsertDto.CustomPageContent,
+                CustomPageContent = RichTextSanitizer.Sanitize(customPageUpsertDto.CustomPageContent),
                 MenuItemID = customPageUpsertDto.MenuItemID
             };
 
