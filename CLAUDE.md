@@ -58,6 +58,7 @@ npm run build-prod     # Production build (optimized)
 npm test               # Unit tests (Vitest via ng test; npm run test:ci for a single run)
 npm run lint           # ESLint
 npm run lint-fix       # ESLint with auto-fix
+npm run lint:sanitizer # CI gate: no bypassSecurityTrust* outside shared/helpers/sanitize-html.ts
 ```
 
 ### Code Generation

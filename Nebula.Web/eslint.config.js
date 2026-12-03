@@ -7,6 +7,7 @@ const eslint = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 const unusedImports = require('eslint-plugin-unused-imports');
+const sanitizerRule = require('./eslint.sanitizer-rule');
 
 module.exports = tseslint.config(
   {
@@ -62,6 +63,8 @@ module.exports = tseslint.config(
       //   Reinstating it means adding @stylistic/eslint-plugin.
     },
   },
+  // No bypassSecurityTrust* outside src/app/shared/helpers/sanitize-html.ts; see eslint.sanitizer-rule.js.
+  sanitizerRule,
   {
     files: ['**/*.html'],
     extends: [
