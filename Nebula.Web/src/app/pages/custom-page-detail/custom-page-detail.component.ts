@@ -8,6 +8,7 @@ import { AlertService } from 'src/app/shared/services/alert.service';
 import { CustomPageDto, CustomPageService, CustomPageUpsertDto } from 'src/app/shared/generated';
 import { EditorComponent } from '@tinymce/tinymce-angular';
 import TinyMCEHelpers from 'src/app/shared/helpers/tiny-mce-helpers';
+import { trustSanitizedHtml } from 'src/app/shared/helpers/sanitize-html';
 
 @Component({
     selector: 'nebula-custom-page-detail',
@@ -50,7 +51,7 @@ export class CustomPageDetailComponent implements OnInit, AfterViewChecked {
     if (vanityUrl) {
       this.customPageService.customPagesGetByURLCustomPageVanityURLGet(vanityUrl).subscribe(customPage => {
         this.loadCustomPage(customPage);
-        this.customPageContent.set(this.sanitizer.bypassSecurityTrustHtml(customPage.CustomPageContent));
+        this.customPageContent.set(trustSanitizedHtml(this.sanitizer, customPage.CustomPageContent));
         this.customPageDisplayName.set(customPage.CustomPageDisplayName);
         this.editedContent = customPage.CustomPageContent;
       });
@@ -101,7 +102,7 @@ export class CustomPageDetailComponent implements OnInit, AfterViewChecked {
     });
 
     this.customPageService.customPagesCustomPageIDPut(this.customPage().CustomPageID, updateDto).subscribe(x => {
-      this.customPageContent.set(this.sanitizer.bypassSecurityTrustHtml(x.CustomPageContent));
+      this.customPageContent.set(trustSanitizedHtml(this.sanitizer, x.CustomPageContent));
       this.editedContent = x.CustomPageContent;
       this.isLoading.set(false);
     }, error => {

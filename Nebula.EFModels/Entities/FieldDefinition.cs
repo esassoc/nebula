@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Nebula.Models.DataTransferObjects;
+using Nebula.Models.Helpers;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,7 +28,7 @@ namespace Nebula.EFModels.Entities
                 .SingleOrDefault(x => x.FieldDefinitionTypeID == FieldDefinitionTypeID);
 
             // null check occurs in calling endpoint method.
-            fieldDefinition.FieldDefinitionValue = FieldDefinitionUpdateDto.FieldDefinitionValue;
+            fieldDefinition.FieldDefinitionValue = RichTextSanitizer.Sanitize(FieldDefinitionUpdateDto.FieldDefinitionValue);
 
             dbContext.SaveChanges();
 
