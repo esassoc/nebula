@@ -22,6 +22,21 @@ const ISLAND: GeoJSON.Position[] = [
     [-118.5, 33.5],
     [-119, 33],
 ];
+// Inside POND, with a hole of its own.
+const ISLET: GeoJSON.Position[] = [
+    [-117.55, 33.45],
+    [-117.45, 33.45],
+    [-117.45, 33.55],
+    [-117.55, 33.55],
+    [-117.55, 33.45],
+];
+const PUDDLE: GeoJSON.Position[] = [
+    [-117.52, 33.48],
+    [-117.48, 33.48],
+    [-117.48, 33.52],
+    [-117.52, 33.52],
+    [-117.52, 33.48],
+];
 
 describe('outsideOf', () => {
     it('is the whole map with the shape cut out of it', () => {
@@ -57,6 +72,25 @@ describe('outsideOf', () => {
         expect(outside.geometry.coordinates).toHaveLength(2);
         expect(outside.geometry.coordinates[0].slice(1)).toEqual([SQUARE]);
         expect(outside.geometry.coordinates[1]).toEqual([POND]);
+    });
+
+    it('leaves a part that sits inside a hole of another part undimmed', () => {
+        const outside = outsideOf({ type: 'MultiPolygon', coordinates: [[SQUARE, POND], [ISLET]] });
+
+        // The islet is cut out of the pond, not out of the world: as a second hole in the world it would sit
+        // inside the square's, and the pond's part would cover it.
+        expect(outside.geometry.coordinates).toHaveLength(2);
+        expect(outside.geometry.coordinates[0].slice(1)).toEqual([SQUARE]);
+        expect(outside.geometry.coordinates[1]).toEqual([POND, ISLET]);
+    });
+
+    it('goes on inward: a hole in such a part is outside again', () => {
+        const outside = outsideOf({ type: 'MultiPolygon', coordinates: [[ISLET, PUDDLE], [SQUARE, POND]] });
+
+        expect(outside.geometry.coordinates).toHaveLength(3);
+        expect(outside.geometry.coordinates[0].slice(1)).toEqual([SQUARE]);
+        expect(outside.geometry.coordinates[1]).toEqual([PUDDLE]);
+        expect(outside.geometry.coordinates[2]).toEqual([POND, ISLET]);
     });
 
     it('dims nothing when there is no shape to set apart', () => {
