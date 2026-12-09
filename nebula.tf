@@ -60,15 +60,7 @@ variable "domainWeb" {
   type = string
 }
 
-variable "domainGeoserver" {
-  type = string
-}
-
 variable "elasticPoolName" {
-  type = string
-}
-
-variable "sqlGeoserverUsername" {
   type = string
 }
 
@@ -78,13 +70,6 @@ variable "team" {
 
 variable "projectNumber" {
   type = string
-}
-
-// this variable is used for the keepers for the random resources https://registry.terraform.io/providers/hashicorp/random/latest/docs
-variable "amd_id" {
-  type = string
-  sensitive = false
-  default = "1"
 }
 
 # --- workload identity + Key Vault runtime config ---------------------------
@@ -143,6 +128,8 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "=3.91.0"
     }
+    # No resource uses this provider now. It stays for the apply that removes
+    # the last random_password resources from state, and can go after that.
     random = {
       source = "hashicorp/random"
       version = "~> 3.2.0"
@@ -188,7 +175,10 @@ resource "azurerm_resource_group" "web" {
 }
 
 
-#blob storage
+# The application storage account. Nothing in the app reads or writes it at
+# present: its one file share went when the API began serving the map layers.
+# The account is kept so that an earlier release can still be redeployed under
+# the same account name; removing it is a separate change.
 resource "azurerm_storage_account" "web" {
   name                         = var.storageAccountName
   resource_group_name          = azurerm_resource_group.web.name
@@ -198,57 +188,6 @@ resource "azurerm_storage_account" "web" {
   tags                         = local.tags
 }
 
-output "application_storage_account_key" {
-  sensitive = true
-  value = azurerm_storage_account.web.primary_access_key
-}
-
-# the SAS token which is needed for the geoserver file transfer
-data "azurerm_storage_account_sas" "web" {
-  connection_string = azurerm_storage_account.web.primary_connection_string
-  https_only        = true
-
-  resource_types {
-    service   = true
-    container = true
-    object    = true
-  }
-
-  services {
-    blob  = true
-    queue = false
-    table = false
-    file  = true
-  }
-
-  start  = timestamp()
-  expiry = timeadd(timestamp(), "24h")
-
-  permissions {
-    read    = true
-    write   = true
-    delete  = true
-    list    = true
-    add     = true
-    create  = true
-    update  = true
-    process = true
-    tag     = false
-    filter  = false
-  }
-}
-
-# can be used in pipeline like $(TF_OUT_STORAGE_ACCOUNT_SAS_KEY)
-output "storage_account_sas_key" {
-  sensitive = true
-  value = data.azurerm_storage_account_sas.web.sas
-}
-
-resource "azurerm_storage_share" "web" {
-  name                 = "geoserver"
-  storage_account_name = azurerm_storage_account.web.name
-  quota                = 10 //10gb
-}
 
 #sql
 data "azurerm_mssql_server" "spoke" {
@@ -297,57 +236,6 @@ output "database_id" {
 # (Authentication=Active Directory Default -- see the DatabaseConnectionString
 # secret below), so the NebulaWeb SQL login, its generated password and the
 # sqlApiUsername/sqlApiPassword/sqlApiConnectionString vault secrets are gone.
-# GeoServer's SQL login is deliberately unaffected: its JDBC store has no
-# Entra path and keeps the credentials defined further down.
-
-
-### BEGIN Geoserver Sql user/login ###
-resource "random_password" "geoserverAdminPassword" {
-  length           = 16
-  special          = true
-  override_special = "!+-"
-  min_lower        = 3
-  min_upper        = 3
-  min_special      = 3
-  min_numeric      = 3
-  keepers = {
-    amd_id  = var.amd_id
-    rotated = "2026-11-28" # rotate the GeoServer passwords with the 3.0.2 upgrade
-  }
-}
-
-output "geoserver_admin_password" {
-  sensitive = true
-  value = random_password.geoserverAdminPassword.result
-  depends_on = [
-    random_password.geoserverAdminPassword
-  ]
-}
-
-
-resource "random_password" "sqlGeoserverPassword" {
-  length           = 16
-  special          = true
-  override_special = "!*-_"
-  min_special      = 1
-  min_lower        = 1
-  min_upper        = 1
-  min_numeric      = 1
-  keepers = {
-    amd_id  = var.amd_id
-    rotated = "2026-11-28" # rotate the GeoServer passwords with the 3.0.2 upgrade
-  }
-}
-
-output "sql_geoserver_password" {
-  sensitive = true
-  value = random_password.sqlGeoserverPassword.result
-  depends_on = [
-    random_password.sqlGeoserverPassword
-  ]
-}
-
-### END Geoserver Sql user/login ###
 
 #key vault was created prior to terraform run
 resource "azurerm_key_vault" "web" {
@@ -388,50 +276,6 @@ resource "time_sleep" "kv_rbac_propagation" {
   create_duration = "120s"
 }
 
-resource "azurerm_key_vault_secret" "sqlGeoserverUsername" {
-  name                         = "sqlGeoserverUsername"
-  value                        = var.sqlGeoserverUsername
-  key_vault_id                 = azurerm_key_vault.web.id
-
-  tags                         = local.tags
-  depends_on = [
-    time_sleep.kv_rbac_propagation
-  ]
-}
-
-resource "azurerm_key_vault_secret" "sqlGeoserverPassword" {
-  name                         = "sqlGeoserverPassword"
-  value                        = random_password.sqlGeoserverPassword.result
-  key_vault_id                 = azurerm_key_vault.web.id
-
-  tags                         = local.tags
-  depends_on = [
-    time_sleep.kv_rbac_propagation
-  ]
-}
-
-resource "azurerm_key_vault_secret" "sqlGeoserverConnectionString" {
-  name                         = "sqlGeoserverConnectionString"
-  value                        = "Data Source=tcp:${data.azurerm_mssql_server.spoke.fully_qualified_domain_name},1433;Initial Catalog=${var.databaseName};Persist Security Info=True;User ID=${var.sqlGeoserverUsername};Password=${random_password.sqlGeoserverPassword.result}"
-  key_vault_id                 = azurerm_key_vault.web.id
-
-  tags                         = local.tags
-  depends_on = [
-    time_sleep.kv_rbac_propagation
-  ]
-}
-
-resource "azurerm_key_vault_secret" "geoserverAdminPassword" {
-  name                         = "geoserverAdminPassword"
-  value                        = random_password.geoserverAdminPassword.result
-  key_vault_id                 = azurerm_key_vault.web.id
-
-  tags                         = local.tags
-  depends_on = [
-    time_sleep.kv_rbac_propagation
-  ]
-}
-
 # =============================================================================
 # Workload identity + Key Vault runtime config
 # =============================================================================
@@ -441,10 +285,6 @@ resource "azurerm_key_vault_secret" "geoserverAdminPassword" {
 # (KeyVaultName -> AddAzureKeyVault(DefaultAzureCredential) in
 # Nebula.API/Program.cs). Its SQL auth is
 # 'Authentication=Active Directory Default' -- no username or password.
-#
-# GeoServer is deliberately NOT included: its JDBC datastore has no Entra
-# path, so it keeps a SQL login whose password stays in this vault and passes
-# through Helm.
 
 resource "azurerm_user_assigned_identity" "nebula" {
   # var.environment is already lowercase (the storage-account name derives
@@ -458,14 +298,12 @@ resource "azurerm_user_assigned_identity" "nebula" {
 
 locals {
   # ServiceAccount names = helm fullname = "<release>-<chart>". The release is
-  # 'nebula' and the subchart Chart.yaml names are the BARE words api/web/
-  # geoserver (the nebula-* directory names are just folders), so fullnames are
+  # 'nebula' and the subchart Chart.yaml names are the BARE words api and web
+  # (the nebula-* directory names are just folders), so fullnames are
   # nebula-api etc. Renaming a subchart's Chart.yaml name would change its
   # ServiceAccount name and break the federation below.
 #
-  # Only the API federates. Web is static nginx and makes no Azure calls;
-  # GeoServer reaches Azure only through the Azure File CSI driver, which uses
-  # a storage-account key rather than a token.
+  # Only the API federates. Web is static nginx and makes no Azure calls.
   workload_identity_subjects = [
     "nebula-api",
   ]
@@ -777,41 +615,6 @@ resource "datadog_synthetics_test" "map_layer_tile_test" {
     }
   }
   name    = "${var.environment} - https://${var.domainApi} map layer tile test"
-  message = "Notify @rlee@esassoc.com @sgordon@esassoc.com @team-${var.team}${var.environment == "qa" ? "-qa" : ""}"
-  tags    = ["env:${var.environment}", "managed:terraformed", "team:${var.team}"]
-
-  status = "live"
-}
-
-resource "datadog_synthetics_test" "geoserver_test" {
-  type    = "api"
-  subtype = "http"
-  request_definition {
-    method = "GET"
-    url    = "https://${var.domainGeoserver}/geoserver/web/wicket/resource/org.geoserver.web.GeoServerBasePage/img/logo.png"
-  }
-  request_headers = {
-    Content-Type   = "application/json"
-  }
-  assertion {
-    type     = "statusCode"
-    operator = "is"
-    target   = "200"
-  }
-  locations = ["aws:us-west-1","aws:us-east-1"]
-  options_list {
-    tick_every = 900
-
-    retry {
-      count    = 2
-      interval = 30000
-    }
-
-    monitor_options {
-      renotify_interval = 120
-    }
-  }
-  name    = "${var.environment} - https://${var.domainGeoserver} Geoserver test"
   message = "Notify @rlee@esassoc.com @sgordon@esassoc.com @team-${var.team}${var.environment == "qa" ? "-qa" : ""}"
   tags    = ["env:${var.environment}", "managed:terraformed", "team:${var.team}"]
 

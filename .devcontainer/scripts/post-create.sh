@@ -39,8 +39,6 @@ Nebula devcontainer ready.
   make auth       one-time az + gh sign-in (shared across worktrees)
   make help       everything else
 
-GeoServer runs at http://localhost:12168/geoserver (admin/geomaster).
-
 TWO THINGS THIS CONTAINER CANNOT DO:
 
 1. Code generation. Build/Scaffold.ps1 needs the Scaffold-DbContext
