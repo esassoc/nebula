@@ -33,7 +33,6 @@ export class TimeSeriesAnalysisComponent implements OnInit {
   @ViewChild('selectedDataCardRef') selectedDataCardRef: ElementRef;
   @ViewChild('stationSelect') stationSelect: StationSelectCardComponent;
 
-  public mapID: string = 'TimeSeriesAnalysisStationSelectMap';
 
   public richTextTypeID = CustomRichTextTypeEnum.TimeSeriesAnalysis;
 

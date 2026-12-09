@@ -142,6 +142,12 @@ export class NebulaMaplibreMapComponent implements AfterViewInit, OnDestroy {
     public readonly showBasemapPicker = input(true);
     /** The furthest out the map zooms. Left unset, it zooms out to the whole world. */
     public readonly minZoom = input<number | null>(null);
+    /**
+     * Leave the mouse wheel to the page, and zoom the map only while Ctrl (or Cmd) is held; the map says so
+     * when the wheel is turned over it. For a map in the middle of a page that scrolls past it. Read once,
+     * when the map is made. A touch screen always works this way: one finger scrolls the page, two move the map.
+     */
+    public readonly wheelZoomNeedsKey = input(false);
 
     /** The map, once its style has loaded and layers can be added. */
     public readonly mapReady = output<MapLibreMap>();
@@ -241,8 +247,9 @@ export class NebulaMaplibreMapComponent implements AfterViewInit, OnDestroy {
                 dragRotate: false,
                 pitchWithRotate: false,
                 touchPitch: false,
-                // On a touch device one finger scrolls the page and two move the map; a mouse keeps plain wheel zoom.
-                cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
+                // On a touch device one finger scrolls the page and two move the map; a mouse keeps plain
+                // wheel zoom unless the page asked otherwise.
+                cooperativeGestures: this.wheelZoomNeedsKey() || window.matchMedia('(pointer: coarse)').matches,
             });
         } catch (error) {
             // A browser can offer WebGL2 and still refuse a context (blocked GPU, too many contexts).

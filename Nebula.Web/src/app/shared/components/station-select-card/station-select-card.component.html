@@ -8,7 +8,7 @@
         </label>
         <div class="d-inline-block ms-2 ms-lg-1">
           <select [ngModel]="selectedStationFilter()" (ngModelChange)="selectedStationFilter.set($event)" id="filter" class="form-select"
-            (change)="updateMarkerDisplay()">
+            (change)="onStationFilterChange()">
             @for (type of stationFilterTypes(); track type) {
               <option [ngValue]="type">
                 {{ type.Display }}
@@ -38,7 +38,41 @@
     <hr />
     <div class="row">
       <div class="col-md-7 col-xl-8">
-        <div id="{{ mapID }}" class="location-card" style="height: 100%" [style.min-height]="mapHeight"></div>
+        <nebula-maplibre-map [height]="mapHeight" [minZoom]="minZoom" [wheelZoomNeedsKey]="true" (mapReady)="map.set($event)">
+          <map-layer-panel mapTopRight [items]="panelItems()" [map]="map()" [startOpen]="false" (visibleChange)="onLayerVisibleChange($event)"></map-layer-panel>
+          <map-raster-layer [map]="map()" [tiles]="stormwaterTiles" [tileSize]="stormwaterTileSize" [visible]="showStormwater()" [sortOrder]="1"></map-raster-layer>
+          <map-geojson-layer [map]="map()" [data]="outsideWatershed()" [styleLayers]="watershedOutsideStyleLayers" [sortOrder]="2"></map-geojson-layer>
+          <map-geojson-layer [map]="map()" [data]="watershed()" [styleLayers]="watershedEdgeStyleLayers" [sortOrder]="3"></map-geojson-layer>
+          <map-geojson-layer
+            [map]="map()"
+            [data]="subbasins()"
+            [styleLayers]="subbasinStyleLayers"
+            [visible]="showSubbasins()"
+            [interactive]="true"
+            [sortOrder]="4"
+            (featureClick)="onSubbasinClick($event)"></map-geojson-layer>
+          <map-geojson-layer
+            [map]="map()"
+            [data]="tributaryArea()"
+            [styleLayers]="tributaryAreaStyleLayers"
+            [interactive]="true"
+            [sortOrder]="5"
+            (featureClick)="onSubbasinClick($event)"></map-geojson-layer>
+          <map-layer #watershedsLayer [map]="map()" [layerKey]="MapLayerKey.Watersheds" [styleVariant]="watershedsStyle" [visible]="showWatersheds()" [sortOrder]="6"></map-layer>
+          <map-layer #streamsLayer [map]="map()" [layerKey]="MapLayerKey.Streams" [styleVariant]="streamsStyle" [visible]="showStreams()" [sortOrder]="7"></map-layer>
+          <map-point-cluster-layer
+            [map]="map()"
+            [data]="pins()"
+            [cluster]="false"
+            [idProperty]="stationIDProperty"
+            [selectedID]="selectedSiteStation()"
+            [selectedPinColor]="selectedPinColor"
+            [pinColorFor]="pinColorFor()"
+            [pinLabel]="pinLabel"
+            pluralNoun="stations"
+            [sortOrder]="8"
+            (pinClick)="onPinClick($event)"></map-point-cluster-layer>
+        </nebula-maplibre-map>
       </div>
       <div class="col-md-5 col-xl-4" [style.max-height]="mapHeight" [style.overflow]="'auto'">
         @if (!selectedSiteStation()) {

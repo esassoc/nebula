@@ -28,11 +28,14 @@ The endpoints are open to anyone, so they do not use the application's connectio
 
 ## Drawing a layer on a page
 
-The map components are in `Nebula.Web/src/app/shared/components/map/`, shared with neptune's `Neptune.Web/src/app/shared/components/map/` in the same way as the kit. `shared/components/watershed-map/` shows how they go together:
+The map components are in `Nebula.Web/src/app/shared/components/map/`, shared with neptune's `Neptune.Web/src/app/shared/components/map/` in the same way as the kit. `shared/components/watershed-map/` shows how they go together, and `shared/components/station-select-card/` uses all of them:
 
 - `nebula-maplibre-map` is the map itself, with the basemap picker. It emits the map once it has loaded.
 - `map-layer` draws a served layer from tiles, in a style from `map-layer-styles.ts`.
 - `map-layer-features` fetches whole shapes by id, draws them and can move the map to them. A tile cuts a shape at its edge, so the one shape a page is about is drawn this way.
 - `map-layer-panel` is the list of layers with their switches and legend swatches.
+- `map-geojson-layer` draws GeoJSON the page already has, such as shapes from another service. `map-outside-mask.ts` turns a shape into everything outside it, to dim the rest of the map.
+- `map-point-cluster-layer` draws points as pins that can be picked, with the keyboard as well as the mouse. The pin pictures are in `Nebula.Web/src/assets/main/map-icons/`; `MapPinColor` lists the colours there are pictures for.
+- `map-raster-layer` draws pictures another server makes (`map-raster-sources.ts` has the Orange County stormwater network).
 
 Label text is drawn with the glyph files in `Nebula.Web/src/assets/glyphs/` (Lato Bold Italic, under the licence in `OFL.txt` there). A style that names any other font draws no text and reports no error; `map-layer-styles.spec.ts` checks for that.
