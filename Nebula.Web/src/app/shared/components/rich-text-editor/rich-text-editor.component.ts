@@ -58,13 +58,20 @@ export class RichTextEditorComponent implements AfterViewInit, OnDestroy, Contro
    * Id of the element that names this editor, applied to the contenteditable as aria-labelledby.
    *
    * Tiptap creates the contenteditable itself, so there is no element in this template to hang
-   * aria-labelledby on; it goes through editorProps below. Without it the editor is an anonymous
-   * textbox to a screen reader.
+   * aria-labelledby on; it goes through editorProps below. Without it the editor is named by
+   * ariaLabel.
    *
    * Read once when the editor is constructed: a later change to this input does not reach an
    * existing editor.
    */
   readonly ariaLabelledBy = input<string | null>(null);
+
+  /**
+   * What a screen reader calls the editable region when no visible element names it: say what is
+   * being edited ("Definition", "Page content"). The default only keeps the textbox from being
+   * anonymous. Not used when ariaLabelledBy is given, and read once, like it.
+   */
+  readonly ariaLabel = input<string>('Rich text');
 
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
 
@@ -116,7 +123,7 @@ export class RichTextEditorComponent implements AfterViewInit, OnDestroy, Contro
       onTransaction: () => this.editorTick.update((tick) => tick + 1),
       onBlur: () => this.onTouched(),
       editorProps: {
-        attributes: this.ariaLabelledBy() ? { 'aria-labelledby': this.ariaLabelledBy() } : {},
+        attributes: this.ariaLabelledBy() ? { 'aria-labelledby': this.ariaLabelledBy() } : { 'aria-label': this.ariaLabel() },
       },
     });
   }
