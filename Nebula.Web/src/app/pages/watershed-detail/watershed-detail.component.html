@@ -45,15 +45,7 @@
             <div class="row">
               @if (watershed()) {
                 <div class="col-sm-12">
-                  <watershed-map
-                    mapID="watershedsMapForWatershed"
-                                [selectedWatershedIDs]="
-                                    getSelectedWatershedIDs()
-                                "
-                    [disableDefaultClick]="true"
-                    mapHeight="500px"
-                    >
-                  </watershed-map>
+                  <watershed-map [selectedWatershedIDs]="getSelectedWatershedIDs()" mapHeight="500px"></watershed-map>
                 </div>
               }
             </div>

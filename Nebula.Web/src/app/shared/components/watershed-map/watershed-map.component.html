@@ -1,1 +1,16 @@
-<div id="{{ mapID }}" class="location-card" [style.height]="mapHeight"></div>
+<nebula-maplibre-map [height]="mapHeight()" initialBasemap="aerial" [basemapKeys]="basemapKeys" [minZoom]="minZoom" (mapReady)="map.set($event)">
+    <map-layer-panel mapTopRight [items]="panelItems()" [map]="map()" (visibleChange)="onLayerVisibleChange($event)"></map-layer-panel>
+
+    <map-layer #watershedsLayer [map]="map()" [layerKey]="MapLayerKey.Watersheds" [styleVariant]="watershedsStyle" [visible]="showWatersheds()" [sortOrder]="1"></map-layer>
+
+    <!-- Whole shapes, fetched by id: a tile would cut the watershed at its edge, and the map is fitted to it. -->
+    <map-layer-features
+        [map]="map()"
+        [layerKey]="MapLayerKey.Watersheds"
+        [ids]="selectedIDs()"
+        [styleLayers]="selectedWatershedStyleLayers"
+        [visible]="showSelectedWatersheds()"
+        [fitBounds]="true"
+        [fitPadding]="fitPadding"
+        [sortOrder]="2"></map-layer-features>
+</nebula-maplibre-map>

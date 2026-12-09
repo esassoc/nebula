@@ -83,7 +83,12 @@ namespace Nebula.Web
             });
 
             app.UseDefaultFiles();
-            app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = SetSpaCacheHeaders });
+            // The static file middleware answers 404 for an extension it has no content type for. This is
+            // the one the app ships that it has none for; a new kind of asset needs a line here.
+            var contentTypeProvider = new FileExtensionContentTypeProvider();
+            // The map's label glyphs (assets/glyphs/{font}/{range}.pbf). Without this the map draws no labels.
+            contentTypeProvider.Mappings[".pbf"] = "application/x-protobuf";
+            app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypeProvider, OnPrepareResponse = SetSpaCacheHeaders });
         }
 
         // Hashed Angular bundles can be cached forever because their URLs change every build.
