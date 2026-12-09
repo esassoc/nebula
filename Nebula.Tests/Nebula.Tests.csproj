@@ -29,6 +29,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Nebula.API\Nebula.API.csproj" />
     <ProjectReference Include="..\Nebula.EFModels\Nebula.EFModels.csproj" />
+    <ProjectReference Include="..\Nebula.MapLayers\Nebula.MapLayers.csproj" />
     <ProjectReference Include="..\Nebula.Models\Nebula.Models.csproj" />
   </ItemGroup>
 

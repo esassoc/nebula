@@ -490,6 +490,36 @@ resource "azurerm_role_assignment" "identity_kv_secrets_user" {
   principal_id         = azurerm_user_assigned_identity.nebula.principal_id
 }
 
+# --- Read-only identity for the map-layer endpoints --------------------------
+# The map-layer endpoints in nebula-api (map-layers/...) are anonymous, so they
+# read the database as their own identity, which is a member of the
+# MapLayerReader database role and nothing else (SELECT on the map-layer views
+# and dbo.MapLayerVersion; the role is defined in
+# Nebula.Database/Security/MapLayerReader.sql). The pipeline's db-aad-user step
+# creates its database user and grants the role.
+#
+# It is federated to the same nebula-api ServiceAccount as the application
+# identity above. The pod asks for it by client id, which the
+# MAP-LAYER-CONNECTION-STRING secret below carries; the pod's default identity
+# (AZURE_CLIENT_ID) stays the application identity. It has no Azure role
+# assignments: it is only ever used to sign in to SQL.
+resource "azurerm_user_assigned_identity" "maplayer" {
+  # The pipeline's db-aad-user step must reference this exact name/casing.
+  name                = "nebula-${var.environment}-maplayer-identity"
+  location            = azurerm_resource_group.web.location
+  resource_group_name = azurerm_resource_group.web.name
+  tags                = local.tags
+}
+
+resource "azurerm_federated_identity_credential" "maplayer" {
+  name                = "nebula-api"
+  resource_group_name = azurerm_resource_group.web.name
+  audience            = ["api://AzureADTokenExchange"]
+  issuer              = var.clusterOidcIssuerUrl
+  parent_id           = azurerm_user_assigned_identity.maplayer.id
+  subject             = "system:serviceaccount:${var.aksNamespace}:nebula-api"
+}
+
 # --- H2O group access matrix -------------------------------------------------
 # The environment is the boundary:
 #
@@ -615,6 +645,20 @@ resource "azurerm_key_vault_secret" "appDbConnectionString" {
 }
 
 # Only seed when a value was supplied (avoids writing empty secrets).
+# The connection the map-layer endpoints read with. Same server and database as
+# DB-CONNECTION-STRING; "User Id" is the client id of the read-only map-layer
+# identity, which makes the driver's DefaultAzureCredential ask for that identity
+# instead of the pod's default one. Outside Development the map-layer endpoints
+# fail when this is missing; they never fall back to the application's
+# connection. Lands on MAP_LAYER_CONNECTION_STRING ('-' -> '_').
+resource "azurerm_key_vault_secret" "appMapLayerConnectionString" {
+  name         = "MAP-LAYER-CONNECTION-STRING"
+  value        = "Server=tcp:${data.azurerm_mssql_server.spoke.fully_qualified_domain_name},1433;Database=${var.databaseName};Authentication=Active Directory Default;User Id=${azurerm_user_assigned_identity.maplayer.client_id};Encrypt=True;"
+  key_vault_id = azurerm_key_vault.web.id
+  tags         = local.tags
+  depends_on   = [time_sleep.kv_rbac_propagation]
+}
+
 resource "azurerm_key_vault_secret" "appSendGridApiKey" {
   count        = var.sendGridApiKey != "" ? 1 : 0
   name         = "SendGridApiKey"
@@ -696,6 +740,43 @@ resource "datadog_synthetics_test" "web_test" {
     }
   }
   name    = "${var.environment} - https://${var.domainWeb} Web test"
+  message = "Notify @rlee@esassoc.com @sgordon@esassoc.com @team-${var.team}${var.environment == "qa" ? "-qa" : ""}"
+  tags    = ["env:${var.environment}", "managed:terraformed", "team:${var.team}"]
+
+  status = "live"
+}
+
+# The API serves map layers as vector tiles. This fetches one: the Watersheds tile
+# at zoom 8 that covers south Orange County, which always holds the watersheds (an
+# empty tile would answer 204, not 200). The URL names no data version, so it is
+# always answered from the layer as it now stands. It goes through routing, the
+# map-layer database identity and the tile encoder.
+resource "datadog_synthetics_test" "map_layer_tile_test" {
+  type    = "api"
+  subtype = "http"
+  request_definition {
+    method = "GET"
+    url    = "https://${var.domainApi}/map-layers/Watersheds/tiles/8/44/102.pbf"
+  }
+  assertion {
+    type     = "statusCode"
+    operator = "is"
+    target   = "200"
+  }
+  locations = ["aws:us-west-1","aws:us-east-1"]
+  options_list {
+    tick_every = 900
+
+    retry {
+      count    = 2
+      interval = 30000
+    }
+
+    monitor_options {
+      renotify_interval = 120
+    }
+  }
+  name    = "${var.environment} - https://${var.domainApi} map layer tile test"
   message = "Notify @rlee@esassoc.com @sgordon@esassoc.com @team-${var.team}${var.environment == "qa" ? "-qa" : ""}"
   tags    = ["env:${var.environment}", "managed:terraformed", "team:${var.team}"]
 

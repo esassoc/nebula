@@ -12,6 +12,7 @@ using Nebula.API.Converters;
 using Nebula.API.Logging;
 using Nebula.API.Services;
 using Nebula.EFModels.Entities;
+using Nebula.MapLayers.Kit;
 using NetTopologySuite.IO.Converters;
 using SendGrid;
 using Serilog;
@@ -38,7 +39,10 @@ namespace Nebula.API
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
-            services.AddControllers().AddJsonOptions(opt =>
+            services.AddControllers()
+                // The map-layer endpoints live in their own library (Nebula.MapLayers).
+                .AddApplicationPart(typeof(MapLayersController).Assembly)
+                .AddJsonOptions(opt =>
             {
                 opt.JsonSerializerOptions.Converters.Add(new GeoJsonConverterFactory());
                 opt.JsonSerializerOptions.Converters.Add(new DateTimeConverter());
@@ -58,7 +62,7 @@ namespace Nebula.API
                 options.EnableForHttps = true;
                 options.Providers.Add<BrotliCompressionProvider>();
                 options.Providers.Add<GzipCompressionProvider>();
-                options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[] { "application/json" });
+                options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[] { "application/json", "application/vnd.mapbox-vector-tile" });
             });
             services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
             services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
@@ -85,6 +89,22 @@ namespace Nebula.API
                     x.UseNetTopologySuite();
                 });
             });
+
+            // Map layers read through their own connection (see NebulaConfiguration.MAP_LAYER_CONNECTION_STRING).
+            // Outside Development it is required, so the anonymous map endpoints never read as the application.
+            // It is resolved when the map layers are first used and not here: the build's swagger step starts
+            // this class with no configuration at all.
+            var isDevelopment = _environment.IsDevelopment();
+            var environmentName = _environment.EnvironmentName;
+            services.AddMapLayers(options =>
+            {
+                options.ConnectionString = MapLayerConnection.Resolve(nebulaConfiguration?.MAP_LAYER_CONNECTION_STRING,
+                    nebulaConfiguration?.DB_CONNECTION_STRING, isDevelopment, environmentName);
+                // And the connection it is given must not be able to write, whichever identity it resolves to.
+                options.RequireReadOnlyConnection = !isDevelopment;
+            });
+            // Nebula serves every layer as tiles built from the database, so it keeps no prebuilt tile files.
+            services.AddSingleton<IMapLayerFileStore, NoMapLayerFileStore>();
 
             services.AddSingleton(Configuration);
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();

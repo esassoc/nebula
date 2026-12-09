@@ -367,6 +367,18 @@ stages:
               # should not have. Ported from the zybach/Shasta standard.
               roles: 'db_datareader,db_datawriter,db_ddladmin,db_executor'
 
+          # Database user for the read-only map-layer identity (nebula.tf ->
+          # azurerm_user_assigned_identity.maplayer). Its only role is
+          # MapLayerReader, which the DacPac deployed above defines. The
+          # anonymous map-layer endpoints in nebula-api read as this user.
+          - template: azure-pipelines/templates/database/db-aad-user.yml@BuildTemplates
+            parameters:
+              subscription: '$(azureSubscription)'
+              serverName: '$(kv-dbServerName).database.windows.net'
+              databaseName: '$(databaseName)'
+              aadPrincipalName: 'nebula-$(Environment)-maplayer-identity'
+              roles: 'MapLayerReader'
+
           # Human access via the H2O Entra groups, granted as contained DB
           # users. Kept in-repo rather than using the shared template because
           # the per-env access matrix is app-specific: QA group writes on qa and
