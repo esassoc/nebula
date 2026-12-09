@@ -43,6 +43,7 @@ describe('route guards on a page opened directly', () => {
           { path: 'manage', component: PageComponent, canActivate: [ManagerOnlyGuard, AcknowledgedDisclaimerGuard] },
           { path: 'custom-pages/:vanity-url', component: PageComponent, canActivate: [CustomPageAccessGuard, AcknowledgedDisclaimerGuard] },
           { path: 'disclaimer/:forced', component: PageComponent },
+          { path: 'help', component: PageComponent },
           { path: '', component: PageComponent },
         ]),
         { provide: AuthService, useValue: { idTokenClaims$: claims, error$: new Subject() } },
@@ -59,21 +60,31 @@ describe('route guards on a page opened directly', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  /** Opens the address, and only then lets the user arrive, as a browser does on a fresh load. */
-  async function open(url: string, arrives: UserDto | 'fails'): Promise<string> {
-    const navigation = router.navigateByUrl(url);
-    // Let the guards start, and let the application settle with nobody known yet, as it does in a browser
-    // while the API is answering. That is when the service's "no user yet" reaches anything listening to
-    // getCurrentUser(), and a guard that reads it instead of waiting fails here.
+  /**
+   * Lets the guards start, and lets the application settle with nobody known yet, as it does in a browser
+   * while the API is answering. That is when the service's "no user yet" reaches anything listening to
+   * getCurrentUser(), and a guard that reads it instead of waiting fails here.
+   */
+  async function settle(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();
     await new Promise((resolve) => setTimeout(resolve));
+  }
+
+  function userArrives(arrives: UserDto | 'fails'): void {
     claims.next({ sub: 'someone' });
     if (arrives === 'fails') {
       account.error(new Error('500'));
     } else {
       account.next(arrives);
     }
+  }
+
+  /** Opens the address, and only then lets the user arrive, as a browser does on a fresh load. */
+  async function open(url: string, arrives: UserDto | 'fails'): Promise<string> {
+    const navigation = router.navigateByUrl(url);
+    await settle();
+    userArrives(arrives);
     await navigation;
     // A guard that turns the visitor away navigates home itself; let that finish.
     await new Promise((resolve) => setTimeout(resolve));
@@ -115,7 +126,29 @@ describe('route guards on a page opened directly', () => {
     expect(await open('/custom-pages/about', user(RoleEnum.DataExplorer))).toBe('/custom-pages/about');
   });
 
-  it('sends a user without a custom page\'s roles home', async () => {
+  it('sends a user without a custom page\'s roles home, with the message', async () => {
     expect(await open('/custom-pages/about', user(RoleEnum.Unassigned))).toBe('/');
+    expect(alerts.alerts().map((alert) => alert.uniqueCode)).toEqual([AlertService.NOT_FOUND_UNAUTHORIZED]);
+  });
+
+  it('goes home from a custom page when the account cannot be loaded, with only that message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(await open('/custom-pages/about', 'fails')).toBe('/');
+    expect(alerts.alerts()).toHaveLength(1);
+    expect(alerts.alerts()[0].message).toContain('could not load your account');
+  });
+
+  it('leaves a visitor where they went when they left a custom page before its answer came', async () => {
+    const abandoned = router.navigateByUrl('/custom-pages/about');
+    await settle();
+    // They do not wait: they go somewhere else, and only then does a user without the page's roles arrive.
+    expect(await router.navigateByUrl('/help')).toBe(true);
+    userArrives(user(RoleEnum.Unassigned));
+    await abandoned;
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(router.url).toBe('/help');
+    expect(alerts.alerts()).toEqual([]);
   });
 });

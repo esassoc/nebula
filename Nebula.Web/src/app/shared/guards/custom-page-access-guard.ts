@@ -1,6 +1,7 @@
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
 import { AlertService } from '../services/alert.service';
 import { AuthenticationService } from 'src/app/services/authentication.service';
 import { CustomPageService } from '../generated';
@@ -15,56 +16,40 @@ export class CustomPageAccessGuard {
     private customPageService: CustomPageService
   ) { }
 
-  async canActivate(next: ActivatedRouteSnapshot, state: RouterStateSnapshot): Promise<boolean> {
+  // An observable, not a promise: the router stops listening when the visitor goes somewhere else before
+  // the answer is in. A promise carries on, and a late "no" then sent them home from wherever they were.
+  canActivate(next: ActivatedRouteSnapshot, state: RouterStateSnapshot): Observable<boolean | UrlTree> {
     const vanityUrl = next.paramMap.get('vanity-url');
-    let viewableRoleIDs = Array<number>();
-    if (vanityUrl) {
-      viewableRoleIDs = await this.getCustomPageRoleIDsByVanityUrl(vanityUrl);
-      if (!this.authenticationService.isCurrentUserNullOrUndefined()) {
-        if (this.authenticationService.doesCurrentUserHaveOneOfTheseRoles(viewableRoleIDs)) {
-          return true;
-        }
-        return this.returnUnauthorized();
-      }
-
-      // The page was opened directly and the user has not arrived yet, so wait for it. (getCurrentUser()
-      // never completes, so a promise made from it never settled and the page stayed blank.)
-      return firstValueFrom(this.authenticationService.currentUserWhenLoaded()).then(x => {
-        if (x?.Role && viewableRoleIDs.includes(x.Role.RoleID)) {
-          return true;
-        } else {
-          return this.returnUnauthorized();
-        }
-      })
-    } else {
-      return this.returnUnauthorized();
+    if (!vanityUrl) {
+      return of(this.returnUnauthorized());
     }
+
+    return this.customPageService.customPagesGetByURLCustomPageVanityURLRolesGet(vanityUrl).pipe(
+      map(roles => roles.map(x => x.RoleID)),
+      // When the page is opened directly the user has not arrived yet, so wait for it. A user who is
+      // already here is handed over at once.
+      switchMap(viewableRoleIDs => this.authenticationService.currentUserWhenLoaded().pipe(
+        map(user => {
+          if (!user) {
+            // Nobody is signed in, or the account could not be loaded, which has its own message. The
+            // sign-in guard runs first and its answer wins, so this only sends the second case home.
+            return this.router.parseUrl('/');
+          }
+          if (this.authenticationService.isUserInRole(user, viewableRoleIDs)) {
+            return true;
+          }
+          return this.returnUnauthorized();
+        })
+      ))
+    );
   }
 
   private returnUnauthorized() {
+    // The message goes up after the move home: leaving a page clears the messages on it.
     this.router.navigate(['/']).then(() => {
       this.alertService.pushNotFoundUnauthorizedAlert();
     });
     return false;
-  }
-
-  async getCustomPageRoleIDsByVanityUrl(vanityUrl: string): Promise<Array<number>> {
-
-    return new Promise((resolve, reject) => {
-
-      this.customPageService.customPagesGetByURLCustomPageVanityURLRolesGet(vanityUrl).subscribe(roles => {
-        const viewableRoleIDs = roles.map(x => x.RoleID);
-        resolve(viewableRoleIDs)
-      },
-        error => {
-          const errorMessage = <any>error;
-          if (errorMessage != null) {
-            reject(errorMessage);
-          }
-        }
-      );
-
-    })
   }
 
 }
