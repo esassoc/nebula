@@ -49,7 +49,7 @@
     }
     @if (isEditing()) {
       <div>
-        <esa-rich-text-editor [(ngModel)]="editedContent"></esa-rich-text-editor>
+        <esa-rich-text-editor ariaLabel="Page content" [(ngModel)]="editedContent"></esa-rich-text-editor>
         <div style="float: right">
           <button
             type="button"

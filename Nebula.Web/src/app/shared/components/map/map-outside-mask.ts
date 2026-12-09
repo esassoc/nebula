@@ -26,6 +26,33 @@ function polygonsOf(geojson: GeoJSON.GeoJSON | null | undefined): GeoJSON.Positi
     }
 }
 
+/** Whether a point is inside a ring, by counting the edges that a line drawn east from the point crosses. */
+function ringContains(ring: GeoJSON.Position[], [x, y]: GeoJSON.Position): boolean {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+            inside = !inside;
+        }
+    }
+    return inside;
+}
+
+/** Whether a ring lies inside another. Most of its corners decide it: one that touches the other's edge can fall either way. */
+function ringIsInside(ring: GeoJSON.Position[], other: GeoJSON.Position[]): boolean {
+    return ring.filter((corner) => ringContains(other, corner)).length * 2 > ring.length;
+}
+
+/** The area a ring encloses, in square degrees: only used to tell which of two rings is the smaller. */
+function ringArea(ring: GeoJSON.Position[]): number {
+    let twice = 0;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        twice += ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1];
+    }
+    return Math.abs(twice) / 2;
+}
+
 /**
  * Everything outside the given shapes, as one shape: the whole map with a hole where each shape is. Draw
  * it with a faint fill (`map-geojson-layer`) to set the area a page is about apart from the rest.
@@ -38,16 +65,23 @@ export function outsideOf(geojson: GeoJSON.GeoJSON | null | undefined): GeoJSON.
     if (polygons.length === 0) {
         return null;
     }
+
+    // A hole in a shape is outside the shape, so each hole is a part of the result. A shape can sit inside
+    // another shape's hole, an island in a lake: it is cut out of that hole, the smallest that holds it,
+    // and not out of the world.
+    const holes = polygons.flatMap((rings) => rings.slice(1)).map((ring) => ({ ring, area: ringArea(ring), islands: [] as GeoJSON.Position[][] }));
+    const outlines: GeoJSON.Position[][] = [];
+    for (const [outline] of polygons) {
+        const around = holes.filter((hole) => ringIsInside(outline, hole.ring)).sort((a, b) => a.area - b.area)[0];
+        (around ? around.islands : outlines).push(outline);
+    }
+
     return {
         type: 'Feature',
         properties: {},
         geometry: {
             type: 'MultiPolygon',
-            coordinates: [
-                [WORLD_RING, ...polygons.map((rings) => rings[0])],
-                // A hole in a shape is outside the shape.
-                ...polygons.flatMap((rings) => rings.slice(1).map((hole) => [hole])),
-            ],
+            coordinates: [[WORLD_RING, ...outlines], ...holes.map((hole) => [hole.ring, ...hole.islands])],
         },
     };
 }

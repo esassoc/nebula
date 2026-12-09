@@ -1,8 +1,9 @@
+import { TestBed } from '@angular/core/testing';
 import { Editor } from '@tiptap/core';
 import { describe, expect, it } from 'vitest';
 
 import { sanitizeHtml } from 'src/app/shared/helpers/sanitize-html';
-import { richTextEditorExtensions } from './rich-text-editor.component';
+import { RichTextEditorComponent, richTextEditorExtensions } from './rich-text-editor.component';
 
 /** Loads `html` into a headless editor with the real schema and returns what the editor would save. */
 function throughEditor(html: string): string {
@@ -73,5 +74,35 @@ describe('esa-rich-text-editor schema', () => {
         `<p></p><img src="https://example.com/x.png" alt="x" width="120" height="80">`
     );
     expect(sanitizeHtml(saved)).toBe(saved);
+  });
+});
+
+describe('esa-rich-text-editor', () => {
+  /** The editor's editable region, as a screen reader meets it. */
+  function editable(inputs: Record<string, string>): HTMLElement {
+    const fixture = TestBed.createComponent(RichTextEditorComponent);
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement.querySelector('[contenteditable]');
+  }
+
+  it('names its editable region when nothing else does', () => {
+    const region = editable({});
+
+    expect(region.getAttribute('role')).toBe('textbox');
+    expect(region.getAttribute('aria-label')).toBe('Rich text');
+  });
+
+  it('takes the name a page gives it', () => {
+    expect(editable({ ariaLabel: 'Definition' }).getAttribute('aria-label')).toBe('Definition');
+  });
+
+  it('is named by a visible label when given one, and by that alone', () => {
+    const region = editable({ ariaLabelledBy: 'definition-heading' });
+
+    expect(region.getAttribute('aria-labelledby')).toBe('definition-heading');
+    expect(region.hasAttribute('aria-label')).toBe(false);
   });
 });
