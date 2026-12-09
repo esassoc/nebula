@@ -1,0 +1,45 @@
+@let active = activeState();
+<div class="rte">
+  <div class="rte__toolbar" role="toolbar" aria-label="Formatting">
+    <button type="button" (click)="toggleBold()" [class.active]="active.bold" [attr.aria-pressed]="active.bold" title="Bold" aria-label="Bold"><span class="fa fa-bold" aria-hidden="true"></span></button>
+    <button type="button" (click)="toggleItalic()" [class.active]="active.italic" [attr.aria-pressed]="active.italic" title="Italic" aria-label="Italic"><span class="fa fa-italic" aria-hidden="true"></span></button>
+    <button type="button" (click)="toggleUnderline()" [class.active]="active.underline" [attr.aria-pressed]="active.underline" title="Underline" aria-label="Underline"><span class="fa fa-underline" aria-hidden="true"></span></button>
+    <button type="button" (click)="toggleStrike()" [class.active]="active.strike" [attr.aria-pressed]="active.strike" title="Strikethrough" aria-label="Strikethrough"><span class="fa fa-strikethrough" aria-hidden="true"></span></button>
+
+    <span class="rte__sep"></span>
+    <button type="button" (click)="toggleHeading(1)" [class.active]="active.heading1" [attr.aria-pressed]="active.heading1" title="Heading 1" aria-label="Heading 1"><span class="rte__text-glyph" aria-hidden="true">H1</span></button>
+    <button type="button" (click)="toggleHeading(2)" [class.active]="active.heading2" [attr.aria-pressed]="active.heading2" title="Heading 2" aria-label="Heading 2"><span class="rte__text-glyph" aria-hidden="true">H2</span></button>
+    <button type="button" (click)="toggleHeading(3)" [class.active]="active.heading3" [attr.aria-pressed]="active.heading3" title="Heading 3" aria-label="Heading 3"><span class="rte__text-glyph" aria-hidden="true">H3</span></button>
+
+    <span class="rte__sep"></span>
+    <button type="button" (click)="toggleBulletList()" [class.active]="active.bulletList" [attr.aria-pressed]="active.bulletList" title="Bullet list" aria-label="Bullet list"><span class="fa fa-list-ul" aria-hidden="true"></span></button>
+    <button type="button" (click)="toggleOrderedList()" [class.active]="active.orderedList" [attr.aria-pressed]="active.orderedList" title="Numbered list" aria-label="Numbered list"><span class="fa fa-list-ol" aria-hidden="true"></span></button>
+
+    <span class="rte__sep"></span>
+    <button type="button" (click)="setTextAlign('left')" [class.active]="active.alignLeft" [attr.aria-pressed]="active.alignLeft" title="Align left" aria-label="Align left"><span class="fa fa-align-left" aria-hidden="true"></span></button>
+    <button type="button" (click)="setTextAlign('center')" [class.active]="active.alignCenter" [attr.aria-pressed]="active.alignCenter" title="Align center" aria-label="Align center"><span class="fa fa-align-center" aria-hidden="true"></span></button>
+    <button type="button" (click)="setTextAlign('right')" [class.active]="active.alignRight" [attr.aria-pressed]="active.alignRight" title="Align right" aria-label="Align right"><span class="fa fa-align-right" aria-hidden="true"></span></button>
+    <button type="button" (click)="setTextAlign('justify')" [class.active]="active.alignJustify" [attr.aria-pressed]="active.alignJustify" title="Justify" aria-label="Justify"><span class="fa fa-align-justify" aria-hidden="true"></span></button>
+
+    <span class="rte__sep"></span>
+    <button type="button" (click)="toggleBlockquote()" [class.active]="active.blockquote" [attr.aria-pressed]="active.blockquote" title="Blockquote" aria-label="Blockquote"><span class="fa fa-quote-left" aria-hidden="true"></span></button>
+    <button type="button" (click)="toggleCode()" [class.active]="active.code" [attr.aria-pressed]="active.code" title="Inline code" aria-label="Inline code"><span class="fa fa-code" aria-hidden="true"></span></button>
+    <button type="button" (click)="toggleCodeBlock()" [class.active]="active.codeBlock" [attr.aria-pressed]="active.codeBlock" title="Code block" aria-label="Code block"><span class="fa fa-file-code-o" aria-hidden="true"></span></button>
+
+    <span class="rte__sep"></span>
+    <button type="button" (click)="setLink()" [class.active]="active.link" [attr.aria-pressed]="active.link" title="Link" aria-label="Link"><span class="fa fa-link" aria-hidden="true"></span></button>
+    <button type="button" (click)="insertImage()" title="Insert image" aria-label="Insert image"><span class="fa fa-picture-o" aria-hidden="true"></span></button>
+    <button type="button" (click)="insertTable()" title="Insert table" aria-label="Insert table"><span class="fa fa-table" aria-hidden="true"></span></button>
+
+    @if (active.table) {
+      <button type="button" (click)="addColumnAfter()" title="Add column" aria-label="Add column"><span class="fa fa-columns" aria-hidden="true"></span></button>
+      <button type="button" (click)="addRowAfter()" title="Add row" aria-label="Add row"><span class="fa fa-plus" aria-hidden="true"></span></button>
+      <button type="button" (click)="deleteTable()" title="Delete table" aria-label="Delete table"><span class="fa fa-trash" aria-hidden="true"></span></button>
+    }
+
+    <span class="rte__sep"></span>
+    <button type="button" (click)="undo()" title="Undo" aria-label="Undo"><span class="fa fa-undo" aria-hidden="true"></span></button>
+    <button type="button" (click)="redo()" title="Redo" aria-label="Redo"><span class="fa fa-repeat" aria-hidden="true"></span></button>
+  </div>
+  <div #host class="rte__content"></div>
+</div>

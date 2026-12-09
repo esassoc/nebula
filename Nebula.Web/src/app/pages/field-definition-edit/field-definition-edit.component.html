@@ -39,12 +39,7 @@
         </h2>
         <div class="row mt-4">
           <div class="col-12">
-            <editor
-              #tinyMceEditor
-              licenseKey="gpl"
-              [init]="tinyMceEditor | tinyMceConfig"
-              [(ngModel)]="fieldDefinition().FieldDefinitionValue"
-            ></editor>
+            <esa-rich-text-editor ariaLabel="Definition" [(ngModel)]="fieldDefinition().FieldDefinitionValue"></esa-rich-text-editor>
             <div style="float: right">
               <button
                 type="button"

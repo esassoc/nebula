@@ -15,18 +15,20 @@ import DOMPurify from 'dompurify';
  */
 const purifier = DOMPurify(window);
 
-// Inline CSS: keep only what the TinyMCE editor writes (alignment, indentation, underline, table and image sizing
-// and placement, table borders, table-cell padding and shading). Keep in step with
-// RichTextSanitizer.EditorCssProperties on the API. Anything else in a style attribute (position: fixed, a
-// page-sized z-index, ...) could lay stored content over the page.
+// Inline CSS. The rich-text editor (esa-rich-text-editor, Tiptap) writes only text-align, and width and min-width on
+// a table and its columns. The rest of the list is what the editor before it (TinyMCE) wrote, kept so that content
+// saved with that editor still renders as it did: indentation, underline, table and image sizing and placement,
+// table borders, table-cell padding and shading. Keep in step with RichTextSanitizer.EditorCssProperties on the
+// API. Anything else in a style attribute (position: fixed, a page-sized z-index, ...) could lay stored content
+// over the page.
 const ALLOWED_CSS_PROPERTIES = [
   'text-align',
-  // Underline: TinyMCE writes <span style="text-decoration: underline;"> for Ctrl+U and keeps it in pasted content.
+  // Underline: TinyMCE wrote <span style="text-decoration: underline;"> for Ctrl+U. The editor now writes <u>.
   'text-decoration',
   'width',
   'min-width',
   'height',
-  // TinyMCE's table dialog writes cell padding as the shorthand. A longhand is dropped when the shorthand that
+  // TinyMCE's table dialog wrote cell padding as the shorthand. A longhand is dropped when the shorthand that
   // covers it is kept (below), so "padding: 8px" comes out as written rather than as five declarations.
   'padding',
   'padding-top',
@@ -46,8 +48,8 @@ const ALLOWED_CSS_PROPERTIES = [
   'background-color',
 ];
 // Classes: the app's own stylesheets style plenty of class names, so an arbitrary class would undo the inline-CSS
-// limit below. The TinyMCE config sets no class lists; the only class kept is `language-*` on a code block (syntax
-// highlighting, which an admin can write through the editor's source-code view). Every other class token is dropped.
+// limit below. The only class kept is `language-*` on a code block (syntax highlighting): the editor writes it on
+// <code>, and content saved with the earlier editor may carry it on <pre>. Every other class token is dropped.
 const ALLOWED_CLASS = /^language-[a-z0-9_+-]+$/i;
 const CODE_ELEMENTS = ['PRE', 'CODE'];
 
@@ -105,7 +107,8 @@ purifier.addHook('afterSanitizeAttributes', (node) => {
 });
 
 const PURIFY_CONFIG = {
-  ADD_ATTR: ['target'],
+  // colwidth: the editor writes it on resized table cells (the server keeps it too).
+  ADD_ATTR: ['target', 'colwidth'],
   // DOMPurify keeps these by default. None is something the rich-text editor produces, and each lets
   // content restyle the page or collect input (a fake sign-in form on a public page, say).
   FORBID_TAGS: ['style', 'form', 'input', 'button', 'select', 'option', 'textarea', 'dialog'],

@@ -18,14 +18,14 @@ namespace Nebula.Models.Helpers
     /// attributes and javascript: URLs):
     ///   - form controls (form, input, button, select, option, textarea and friends) are removed. The
     ///     defaults keep them, and a form posting elsewhere is a phishing tool on a public page;
-    ///   - inline CSS is limited to the properties the TinyMCE editor writes (alignment, indentation,
-    ///     underline, table and image sizing and placement, table borders, cell padding and cell shading),
-    ///     so stored content cannot position itself over the page. Keep the list in step with
-    ///     ALLOWED_CSS_PROPERTIES in Nebula.Web's sanitize-html.ts;
-    ///   - `class` is kept only as `language-*` on <c>pre</c> and <c>code</c> (syntax highlighting, which can
-    ///     be written through the editor's source-code view). Any other class is dropped: the app's
-    ///     stylesheets give some class names fixed positioning and a high z-index, so an arbitrary class would
-    ///     undo the inline-CSS limit. The TinyMCE config sets no class lists, so the editor writes no other classes;
+    ///   - inline CSS is limited to what the rich-text editor writes (text-align, and width and min-width on
+    ///     tables and their columns) and what the editor before it, TinyMCE, wrote (indentation, underline,
+    ///     table and image sizing and placement, table borders, cell padding and cell shading), so that
+    ///     content saved with either keeps its formatting and stored content cannot position itself over the
+    ///     page. Keep the list in step with ALLOWED_CSS_PROPERTIES in Nebula.Web's sanitize-html.ts;
+    ///   - `class` is kept only as `language-*` on <c>pre</c> and <c>code</c> (syntax highlighting; the editor
+    ///     writes it on code). Any other class is dropped: the app's stylesheets give some class names fixed
+    ///     positioning and a high z-index, so an arbitrary class would undo the inline-CSS limit;
     ///   - `target`, `rel` and `colwidth` are kept for the editor's links and tables, and a link with any
     ///     target gets rel="noopener noreferrer";
     ///   - `id`, `name` and `srcset` are removed: app styles target some ids, both id and name can shadow
@@ -44,9 +44,10 @@ namespace Nebula.Models.Helpers
             RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         /// <summary>
-        /// The inline CSS properties the TinyMCE editor writes: alignment, indentation, underline, table and image
-        /// sizing and placement, table borders, table-cell padding and table-cell shading. Nothing that positions or
-        /// layers content (position, top, z-index, ...). The sanitizer expands shorthands such as text-decoration and
+        /// The inline CSS properties the rich-text editor writes (text-align, width, min-width) and those TinyMCE,
+        /// the editor before it, wrote: indentation, underline, table and image sizing and placement, table borders,
+        /// table-cell padding and table-cell shading. Nothing that positions or layers content (position, top,
+        /// z-index, ...). The sanitizer expands shorthands such as text-decoration and
         /// padding, so the longhands are listed.
         /// </summary>
         private static readonly string[] EditorCssProperties =
@@ -150,7 +151,7 @@ namespace Nebula.Models.Helpers
             return sanitizer;
         }
 
-        /// <summary>The elements a <c>language-*</c> class may sit on: TinyMCE's codesample writes it on pre, other editors on code.</summary>
+        /// <summary>The elements a <c>language-*</c> class may sit on: the editor writes it on code, TinyMCE's codesample wrote it on pre.</summary>
         private static bool IsCodeElement(string tagName)
         {
             return string.Equals(tagName, "PRE", StringComparison.OrdinalIgnoreCase)
