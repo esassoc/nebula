@@ -1,0 +1,163 @@
+@use "../map-theme" as *;
+
+:host {
+    display: block;
+}
+
+.map-frame {
+    position: relative;
+    width: 100%;
+    // In fullscreen the frame is the fullscreen element; without a background the page behind shows as black gaps.
+    background: $gray-100;
+}
+
+.map-canvas {
+    position: absolute;
+    inset: 0;
+}
+
+.map-top-right {
+    position: absolute;
+    top: $spacing-200;
+    right: $spacing-200;
+    // Only as tall as the controls in it, so the map under the rest of the right edge still takes clicks.
+    // Capped short of the bottom, where the attribution button sits; a long layer list scrolls instead.
+    max-height: calc(100% - #{$spacing-200} - #{$spacing-600});
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: $spacing-100;
+    // The stack is as wide as its widest control, which leaves empty room beside the narrower ones. That room
+    // takes nothing from the map under it: only the controls themselves take the pointer, each saying so.
+    pointer-events: none;
+}
+
+// Holds the page's own controls without being a box itself, so each still sits in the stack above. What a
+// page puts here takes the pointer unless it says otherwise.
+.map-top-right__page {
+    display: contents;
+    pointer-events: auto;
+}
+
+// The street labels switch, then the basemap picker; on a narrow map the picker drops under the switch.
+.basemap-controls {
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: $spacing-100;
+}
+
+.basemap-picker {
+    flex-shrink: 0;
+    display: flex;
+    pointer-events: auto;
+    border: 2px solid rgba(0, 0, 0, 0.2);
+    border-radius: $border-radius-200;
+    background: $white;
+    overflow: hidden;
+}
+
+.basemap-option {
+    padding: $spacing-100 $spacing-200;
+    border: 0;
+    border-right: 1px solid $gray-200;
+    background: $white;
+    color: $gray-900;
+    font-size: $type-size-200;
+    line-height: 1.4;
+    cursor: pointer;
+
+    &:last-child {
+        border-right: 0;
+    }
+
+    &:hover {
+        background: $gray-100;
+    }
+
+    &--active,
+    &--active:hover {
+        background: $primary;
+        color: $white;
+        font-weight: 600;
+    }
+}
+
+// Bottom centre, clear of the scale (left) and the attribution (right). It says a layer is on its way and
+// never takes a click from the map under it.
+.map-loading {
+    position: absolute;
+    bottom: $spacing-200;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.map-loading__note {
+    display: inline-flex;
+    align-items: center;
+    gap: $spacing-100;
+    padding: $spacing-100 $spacing-200;
+    border: 2px solid rgba(0, 0, 0, 0.2);
+    border-radius: $border-radius-200;
+    background: $white;
+    color: $gray-900;
+    font-size: $type-size-200;
+    white-space: nowrap;
+}
+
+.map-loading__spinner {
+    width: 0.9em;
+    height: 0.9em;
+    border: 2px solid $gray-300;
+    border-top-color: $primary;
+    border-radius: 50%;
+    animation: map-loading-spin 0.8s linear infinite;
+}
+
+@keyframes map-loading-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .map-loading__spinner {
+        animation-duration: 3s;
+    }
+}
+
+.map-unavailable {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-100;
+    padding: $spacing-400;
+    border: 1px solid $gray-300;
+    border-radius: $border-radius-200;
+    background: $gray-50;
+    color: $gray-800;
+    text-align: center;
+
+    p {
+        max-width: 36rem;
+        margin: 0;
+    }
+}
+
+// On paper the map is a picture: the zoom buttons, the basemap picker and the layer list are left off.
+@media print {
+    .map-top-right,
+    .map-loading {
+        display: none;
+    }
+
+    // MapLibre adds its controls to the page itself, outside this component's template.
+    :host ::ng-deep .maplibregl-control-container {
+        display: none;
+    }
+}

@@ -1,0 +1,26 @@
+// The sizes and colours the map components' stylesheets use. The components are shared with another app,
+// whose stylesheets name these; keeping the names here lets those stylesheets stay as they are.
+@use "/src/scss/variables" as theme;
+
+$primary: theme.$primary;
+$danger: theme.$danger;
+
+$white: #ffffff;
+$gray-50: #fafafa;
+$gray-100: #efefef;
+$gray-200: #dcdcdc;
+$gray-300: #bdbdbd;
+$gray-700: #525252;
+$gray-800: #464646;
+$gray-900: #3d3d3d;
+
+$spacing-unit: 1rem;
+$spacing-050: calc(0.125 * $spacing-unit);
+$spacing-100: calc(0.25 * $spacing-unit);
+$spacing-200: calc(0.5 * $spacing-unit);
+$spacing-400: calc(1 * $spacing-unit);
+$spacing-600: calc(2 * $spacing-unit);
+
+$type-size-200: 0.8rem;
+
+$border-radius-200: 0.25rem;

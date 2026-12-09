@@ -5,7 +5,6 @@ import { NotFoundComponent } from './pages';
 import { HeaderNavComponent } from './components';
 import { SubscriptionInsufficientComponent } from './pages/subscription-insufficient/subscription-insufficient.component';
 import { RouterModule } from '@angular/router';
-import { WatershedDetailPopupComponent } from './components/watershed-detail-popup/watershed-detail-popup.component';
 import { LinkRendererComponent } from './components/ag-grid/link-renderer/link-renderer.component';
 import { FontAwesomeIconLinkRendererComponent } from './components/ag-grid/fontawesome-icon-link-renderer/fontawesome-icon-link-renderer.component';
 import { WatershedMapComponent } from './components/watershed-map/watershed-map.component';
@@ -26,6 +25,10 @@ import { CsvDownloadButtonComponent } from './components/csv-download-button/csv
 import { ClearGridFiltersButtonComponent } from './components/clear-grid-filters-button/clear-grid-filters-button.component';
 import { EditorModule, TINYMCE_SCRIPT_SRC } from '@tinymce/tinymce-angular';
 import { TinyMceConfigPipe } from './pipes/tiny-mce-config.pipe';
+import { NebulaMaplibreMapComponent } from './components/map/nebula-maplibre-map/nebula-maplibre-map.component';
+import { MapLayerComponent } from './components/map/map-layer/map-layer.component';
+import { MapLayerFeaturesComponent } from './components/map/map-layer-features/map-layer-features.component';
+import { MapLayerPanelComponent } from './components/map/map-layer-panel/map-layer-panel.component';
 
 @NgModule({
   declarations: [
@@ -34,7 +37,6 @@ import { TinyMceConfigPipe } from './pipes/tiny-mce-config.pipe';
     NotFoundComponent,
     SubscriptionInsufficientComponent,
     WatershedMapComponent,
-    WatershedDetailPopupComponent,
     LinkRendererComponent,
     FontAwesomeIconLinkRendererComponent,
     MultiLinkRendererComponent,
@@ -75,7 +77,11 @@ import { TinyMceConfigPipe } from './pipes/tiny-mce-config.pipe';
     SelectDropDownModule,
     EditorModule,
     NgbModule,
-    NgSelectModule], providers: [
+    NgSelectModule,
+    NebulaMaplibreMapComponent,
+    MapLayerComponent,
+    MapLayerFeaturesComponent,
+    MapLayerPanelComponent], providers: [
       { provide: TINYMCE_SCRIPT_SRC, useValue: 'assets/tinymce/tinymce.min.js' },
     ]
 })

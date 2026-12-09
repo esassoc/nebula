@@ -6,6 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { CustomPageService } from './api/custom-page.service';
 import { CustomRichTextService } from './api/custom-rich-text.service';
 import { FieldDefinitionService } from './api/field-definition.service';
+import { MapLayersService } from './api/map-layers.service';
 import { MenuItemService } from './api/menu-item.service';
 import { RoleService } from './api/role.service';
 import { SystemInfoService } from './api/system-info.service';
@@ -20,6 +21,7 @@ import { WatershedService } from './api/watershed.service';
     CustomPageService,
     CustomRichTextService,
     FieldDefinitionService,
+    MapLayersService,
     MenuItemService,
     RoleService,
     SystemInfoService,

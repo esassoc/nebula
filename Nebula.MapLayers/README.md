@@ -22,4 +22,17 @@ The endpoints are open to anyone, so they do not use the application's connectio
    if @@rowcount = 0 insert dbo.MapLayerVersion (MapLayerKey, [Version], UpdatedAt) values ('Watersheds', 1, getutcdate());
    ```
 
+6. Build the API so `swagger.json` holds the new key, run `npm run gen-model` in `Nebula.Web`, and give the key a style in `Nebula.Web/src/app/shared/components/map/map-layer-styles.ts`. The web app does not compile while a key has no style.
+
 `Nebula.Tests/MapLayerRegistryTests.cs` fails the build if steps 1 to 4 are out of step.
+
+## Drawing a layer on a page
+
+The map components are in `Nebula.Web/src/app/shared/components/map/`, shared with neptune's `Neptune.Web/src/app/shared/components/map/` in the same way as the kit. `shared/components/watershed-map/` shows how they go together:
+
+- `nebula-maplibre-map` is the map itself, with the basemap picker. It emits the map once it has loaded.
+- `map-layer` draws a served layer from tiles, in a style from `map-layer-styles.ts`.
+- `map-layer-features` fetches whole shapes by id, draws them and can move the map to them. A tile cuts a shape at its edge, so the one shape a page is about is drawn this way.
+- `map-layer-panel` is the list of layers with their switches and legend swatches.
+
+Label text is drawn with the glyph files in `Nebula.Web/src/assets/glyphs/` (Lato Bold Italic, under the licence in `OFL.txt` there). A style that names any other font draws no text and reports no error; `map-layer-styles.spec.ts` checks for that.
