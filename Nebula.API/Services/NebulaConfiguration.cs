@@ -2,14 +2,14 @@
 {
     public class NebulaConfiguration
     {
-        public string DB_CONNECTION_STRING { get; set; }
+        public string DatabaseConnectionString { get; set; }
 
         /// <summary>
         /// The connection the map-layer endpoints read with: a principal that holds the MapLayerReader
         /// database role and nothing else. Required outside local development, where it may be left empty
-        /// and the map layers share <see cref="DB_CONNECTION_STRING"/>.
+        /// and the map layers share <see cref="DatabaseConnectionString"/>.
         /// </summary>
-        public string MAP_LAYER_CONNECTION_STRING { get; set; }
+        public string MapLayerConnectionString { get; set; }
         public string SITKA_EMAIL_REDIRECT { get; set; }
         public string WEB_URL { get; set; }
         public string LeadOrganizationEmail { get; set; }

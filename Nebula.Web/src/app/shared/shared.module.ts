@@ -29,6 +29,9 @@ import { NebulaMaplibreMapComponent } from './components/map/nebula-maplibre-map
 import { MapLayerComponent } from './components/map/map-layer/map-layer.component';
 import { MapLayerFeaturesComponent } from './components/map/map-layer-features/map-layer-features.component';
 import { MapLayerPanelComponent } from './components/map/map-layer-panel/map-layer-panel.component';
+import { MapGeojsonLayerComponent } from './components/map/map-geojson-layer/map-geojson-layer.component';
+import { MapPointClusterLayerComponent } from './components/map/map-point-cluster-layer/map-point-cluster-layer.component';
+import { MapRasterLayerComponent } from './components/map/map-raster-layer/map-raster-layer.component';
 
 @NgModule({
   declarations: [
@@ -81,7 +84,10 @@ import { MapLayerPanelComponent } from './components/map/map-layer-panel/map-lay
     NebulaMaplibreMapComponent,
     MapLayerComponent,
     MapLayerFeaturesComponent,
-    MapLayerPanelComponent], providers: [
+    MapLayerPanelComponent,
+    MapGeojsonLayerComponent,
+    MapPointClusterLayerComponent,
+    MapRasterLayerComponent], providers: [
       { provide: TINYMCE_SCRIPT_SRC, useValue: 'assets/tinymce/tinymce.min.js' },
     ]
 })

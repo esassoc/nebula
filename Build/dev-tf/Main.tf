@@ -54,7 +54,7 @@ variable "devReaderGroupObjectId" {
 # NebulaKeyVaultSecretManager then maps a remaining `-` -> `_`. SendGridApiKey
 # maps 1:1.
 #
-# DB-CONNECTION-STRING is intentionally NOT seeded here: the devcontainer runs
+# DatabaseConnectionString is intentionally NOT seeded here: the devcontainer runs
 # its own SQL Server, so the connection string comes from appsecrets.json via
 # SECRET_PATH rather than from the vault.
 variable "secretSendGridApiKey" {

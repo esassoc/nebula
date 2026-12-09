@@ -29,11 +29,6 @@
                             "src/assets",
                             {
                                 "glob": "**/*",
-                                "input": "node_modules/leaflet/dist/images/",
-                                "output": "./assets/"
-                            },
-                            {
-                                "glob": "**/*",
                                 "input": "node_modules/tinymce",
                                 "output": "/assets/tinymce/"
                             },
@@ -45,9 +40,6 @@
                         ],
                         "styles": [
                             "src/styles.scss",
-                            "node_modules/leaflet.fullscreen/Control.FullScreen.css",
-                            "node_modules/leaflet-gesture-handling/dist/leaflet-gesture-handling.css",
-                            "node_modules/leaflet-loading/src/Control.Loading.css",
                             "node_modules/maplibre-gl/dist/maplibre-gl.css",
                             "node_modules/@ng-select/ng-select/themes/default.theme.css"
                         ],

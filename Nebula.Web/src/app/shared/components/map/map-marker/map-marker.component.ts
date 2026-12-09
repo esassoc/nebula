@@ -6,7 +6,7 @@ import { isMapUsable } from 'src/app/shared/components/map/map-layer-order';
 export const MAP_PIN_WIDTH = 25;
 export const MAP_PIN_HEIGHT = 41;
 
-export type MapPinColor = 'violet' | 'orange' | 'blue' | 'black' | 'gray' | 'red' | 'selected' | 'F2BBE0';
+export type MapPinColor = 'violet' | 'orange' | 'blue' | 'black' | 'red' | 'green' | 'selected';
 
 export function mapPinUrl(color: MapPinColor, doubleSize = false): string {
     return `assets/main/map-icons/marker-icon-${doubleSize ? '2x-' : ''}${color}.png`;

@@ -34,7 +34,7 @@ public class MapLayerConnectionTests
     public void RefusesToFallBackOutsideDevelopment(string environmentName)
     {
         var exception = Assert.ThrowsExactly<InvalidOperationException>(() => MapLayerConnection.Resolve(null, Application, isDevelopment: false, environmentName));
-        StringAssert.Contains(exception.Message, "MAP_LAYER_CONNECTION_STRING");
+        StringAssert.Contains(exception.Message, "MapLayerConnectionString");
         StringAssert.Contains(exception.Message, environmentName);
     }
 }

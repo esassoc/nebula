@@ -32,7 +32,6 @@ export class DiversionScenarioComponent implements OnInit {
   @ViewChild('selectedDataCardRef') selectedDataCardRef: ElementRef;
   @ViewChild('stationSelect') stationSelect: StationSelectCardComponent;
 
-  public mapID: string = 'DiversionScenarioStationSelectMap';
 
   public richTextTypeID = CustomRichTextTypeEnum.DiversionScenario;
   public defaultSelectedMapFilter = SiteFilterEnum.HasDischarge;

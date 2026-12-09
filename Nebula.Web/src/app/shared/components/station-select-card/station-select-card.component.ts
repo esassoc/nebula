@@ -1,20 +1,57 @@
-import { ApplicationRef, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, signal, AfterViewInit } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, computed, effect, signal, untracked, viewChild } from '@angular/core';
+import { NgbTypeaheadSelectItemEvent } from '@ng-bootstrap/ng-bootstrap';
+import { Popup } from 'maplibre-gl';
+import type { Map as MapLibreMap } from 'maplibre-gl';
+import { merge, Observable, Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
+import { LyraService } from 'src/app/services/lyra.service';
+import { boundsOfGeoJSON } from 'src/app/shared/components/map/map-bounds';
+import { MapGeojsonFeatureClick } from 'src/app/shared/components/map/map-geojson-layer/map-geojson-layer.component';
+import { isMapUsable } from 'src/app/shared/components/map/map-layer-order';
+import { MapLayerPanelChange, MapLayerPanelItem, panelItemForMapLayer } from 'src/app/shared/components/map/map-layer-panel/map-layer-panel.component';
+import { MapLayerComponent } from 'src/app/shared/components/map/map-layer/map-layer.component';
+import { MapPinColor } from 'src/app/shared/components/map/map-marker/map-marker.component';
+import { outsideOf } from 'src/app/shared/components/map/map-outside-mask';
+import { MapPinClick } from 'src/app/shared/components/map/map-point-cluster-layer/map-point-cluster-layer.component';
+import { OC_STORMWATER_NETWORK_LEGEND_IMAGE, OC_STORMWATER_NETWORK_TILE_SIZE, OC_STORMWATER_NETWORK_TILES } from 'src/app/shared/components/map/map-raster-sources';
+import { MapLayerKey } from 'src/app/shared/generated/model/map-layer-key';
+import DateRangeHelpers from 'src/app/shared/helpers/date-range-helpers';
+import { WatershedService } from '../../generated';
 import { SiteFilterEnum } from '../../models/enums/site-filter.enum';
 import { SiteVariable } from '../../models/site-variable';
-import * as L from 'leaflet';
-import * as esri from 'esri-leaflet'
-import { GestureHandling } from 'leaflet-gesture-handling';
-import 'leaflet.snogylop';
-import 'leaflet-loading';
-import { CustomCompileService } from 'src/app/shared/services/custom-compile.service';
-import { environment } from 'src/environments/environment';
-import { forkJoin, merge, Observable, Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
-import { NgbTypeaheadSelectItemEvent } from '@ng-bootstrap/ng-bootstrap';
-import { LyraService } from 'src/app/services/lyra.service';
-import './leaflet.topojson.js'
-import { WatershedService } from '../../generated';
-import DateRangeHelpers from 'src/app/shared/helpers/date-range-helpers';
+import {
+  CHOSEN_STATION_PIN_COLOR,
+  SELECTED_STATION_PIN_COLOR,
+  STATION_FILTER_PIN_COLORS,
+  STATION_ID_PROPERTY,
+  STATION_MAP_MIN_ZOOM,
+  STATION_MAP_ZOOM,
+  StationFeature,
+  stationIDsToShow,
+  stationPins,
+  SUBBASIN_ID_PROPERTY,
+  SUBBASIN_LEGEND,
+  SUBBASIN_STYLE_LAYERS,
+  subbasinsFromTopoJSON,
+  TRIBUTARY_AREA_STYLE_LAYERS,
+  upstreamSubbasins,
+  WATERSHED_EDGE_STYLE_LAYERS,
+  WATERSHED_OUTSIDE_STYLE_LAYERS,
+} from './station-map';
+
+/** The watershed the station map opens on and sets apart from the rest of the map. */
+const MASK_WATERSHED_NAME = 'Aliso Creek';
+
+const STREAMS_LAYER = 'streams';
+const WATERSHEDS_LAYER = 'watersheds';
+const STORMWATER_LAYER = 'stormwater';
+const SUBBASINS_LAYER = 'subbasins';
+const STREAMS_STYLE = 'stream';
+const WATERSHEDS_STYLE = 'outline';
+
+function sameList(first: readonly string[], second: readonly string[]): boolean {
+  return first.length === second.length && first.every((id, index) => id === second[index]);
+}
 
 @Component({
     selector: 'station-select-card',
@@ -22,22 +59,18 @@ import DateRangeHelpers from 'src/app/shared/helpers/date-range-helpers';
     styleUrls: ['./station-select-card.component.scss'],
     standalone: false
 })
-export class StationSelectCardComponent implements OnInit, AfterViewInit {
-  @ViewChild('mapDiv') mapElement: ElementRef;
-
-  @Input()
-  public mapID: string;
+export class StationSelectCardComponent implements OnInit, OnDestroy {
   @Input()
   public defaultSelectedMapFilter: number = SiteFilterEnum.AllSites
 
-  private _selectedVariables: SiteVariable[];
+  /** The page's selection, kept as a signal so the pins follow it. */
+  private readonly chosenVariables = signal<SiteVariable[]>([]);
   @Input()
   set selectedVariables(variables: SiteVariable[]) {
-    this._selectedVariables = variables;
-    this.updateSelectedDataStationsLayer();
+    this.chosenVariables.set(variables ?? []);
   }
   get selectedVariables(): SiteVariable[] {
-    return this._selectedVariables;
+    return this.chosenVariables();
   }
   @Input()
   public lyraStationAvailableVariablesKey: string = 'variables';
@@ -48,60 +81,22 @@ export class StationSelectCardComponent implements OnInit, AfterViewInit {
   @Input()
   public mapHeight: string = '500px';
   @Input()
-  public defaultMapZoom = 12;
-  @Input()
   public canAddDuplicateVariable: boolean = false;
   @Output()
   public addingVariableEvent = new EventEmitter<SiteVariable>();
-  @Output()
-  public afterSetControl = new EventEmitter();
-  @Output()
-  public afterLoadMap = new EventEmitter();
-  @Output()
-  public onMapMoveEnd = new EventEmitter();
-  @Output()
-  public selectedStationPropertiesUpdateEvent = new EventEmitter();
-  @Output()
-  public displayingTributaryAreaLayerUpdateEvent = new EventEmitter<boolean>();
+  /** The stations have arrived from Lyra, so one can now be picked by its id. */
   @Output()
   public mapAndStationsLoadedEvent = new EventEmitter();
 
-  public selectedSiteProperties = signal<any>(null);
+  /** The selected station's record, as Lyra lists it. */
+  public selectedStationProperties = signal<any>(null);
   public selectedSiteAvailableVariables = signal<SiteVariable[]>([]);
   public selectedSiteStation = signal<string>(null);
   public selectedSiteDescription = signal<string>(null);
   public selectedSiteShortName = signal<string>(null);
   public canViewTributaryArea = signal(false);
+  /** True while the selected station's tributary area is drawn. */
   public canZoomTributaryArea = signal(false);
-
-  public map: L.Map;
-  public featureLayer: any;
-  public layerControl: L.Control.Layers;
-  public tileLayers: { [key: string]: any } = {};
-  public overlayLayers: { [key: string]: any } = {};
-  public maskLayer: any;
-  public siteLocationLayer: any;
-  public wmsParams: any;
-  public currentMask: L.Layers;
-  public iconDefault: any;
-  public selectedIconDefault: any;
-  public selectedStationProperties: any;
-  public selectedStationTributaryAreaLayer: any;
-  public allStationsLayer: any;
-  public hasRainfallLayer: any;
-  public hasDischargeLayer: any;
-  public hasConductivityLayer: any;
-  public selectedDataStationsLayer: any;
-  public rainfallIconDefault: any;
-  public dischargeIconDefault: any;
-  public conductivityIconDefault: any;
-  public selectedDataStationsIconDefault: any;
-  public currentlySelectedLayer: any;
-  public currentlySelectedUnderlyingLayer: any;
-  public markers: L.FeatureGroup;
-  public topoJSONrsbs: any;
-
-  public allStations: any;
 
   public stationFilterTypes = signal<StationFilterSelect[]>([]);
   public selectedStationFilter = signal<StationFilterSelect>(null);
@@ -109,68 +104,120 @@ export class StationSelectCardComponent implements OnInit, AfterViewInit {
   public searchText: string;
   // Pushed on input focus so the typeahead re-opens with the current term.
   public searchFocus$ = new Subject<string>();
-  public availableSitesToSearchFrom: any;
+
+  //#region map
+  public readonly MapLayerKey = MapLayerKey;
+  public readonly streamsStyle = STREAMS_STYLE;
+  public readonly watershedsStyle = WATERSHEDS_STYLE;
+  public readonly minZoom = STATION_MAP_MIN_ZOOM;
+  public readonly stormwaterTiles = OC_STORMWATER_NETWORK_TILES;
+  public readonly stormwaterTileSize = OC_STORMWATER_NETWORK_TILE_SIZE;
+  public readonly watershedOutsideStyleLayers = WATERSHED_OUTSIDE_STYLE_LAYERS;
+  public readonly watershedEdgeStyleLayers = WATERSHED_EDGE_STYLE_LAYERS;
+  public readonly subbasinStyleLayers = SUBBASIN_STYLE_LAYERS;
+  public readonly tributaryAreaStyleLayers = TRIBUTARY_AREA_STYLE_LAYERS;
+  public readonly stationIDProperty = STATION_ID_PROPERTY;
+  public readonly selectedPinColor = SELECTED_STATION_PIN_COLOR;
+
+  /** Null until the map's style has loaded. */
+  public readonly map = signal<MapLibreMap | null>(null);
+  public readonly showStreams = signal(true);
+  public readonly showWatersheds = signal(true);
+  public readonly showStormwater = signal(false);
+  public readonly showSubbasins = signal(false);
+
+  /** The watershed's shape, from the API. */
+  public readonly watershed = signal<GeoJSON.GeoJSON | null>(null);
+  public readonly outsideWatershed = computed(() => outsideOf(this.watershed()));
+  /** Lyra's regional subbasins. */
+  public readonly subbasins = signal<GeoJSON.FeatureCollection | null>(null);
+  /** Every station Lyra lists. */
+  private readonly stations = signal<StationFeature[]>([]);
+
+  private readonly chosenStationIDs = computed(() => new Set(this.chosenVariables().map(x => x.station)));
+  /**
+   * The same list for as long as the same stations are shown: picking a station that already has a pin
+   * then leaves the pins as they are, where a new list would have the map draw them all again.
+   */
+  private readonly shownStationIDs = computed(
+    () => stationIDsToShow(this.stations(), this.selectedStationFilter()?.Stations ?? [], this.chosenStationIDs(), this.selectedSiteStation()),
+    { equal: sameList }
+  );
+  public readonly pins = computed(() => stationPins(this.stations(), this.shownStationIDs()));
+  /** A pin is green while its station has data in the selection; otherwise it takes the filter's colour. */
+  public readonly pinColorFor = computed(() => {
+    const chosen = this.chosenStationIDs();
+    const filterColor: MapPinColor = STATION_FILTER_PIN_COLORS[this.selectedStationFilter()?.SiteFilterEnum ?? SiteFilterEnum.AllSites];
+    return (properties: Record<string, unknown>): MapPinColor => chosen.has(properties[STATION_ID_PROPERTY] as string) ? CHOSEN_STATION_PIN_COLOR : filterColor;
+  });
+  public readonly pinLabel = (properties: Record<string, unknown>): string => String(properties.stname ?? properties[STATION_ID_PROPERTY] ?? 'Station');
+
+  public readonly tributaryArea = computed(() =>
+    this.canZoomTributaryArea() ? upstreamSubbasins(this.subbasins(), this.selectedStationProperties()?.upstream) : null
+  );
+
+  private readonly streamsLayer = viewChild<MapLayerComponent>('streamsLayer');
+  private readonly watershedsLayer = viewChild<MapLayerComponent>('watershedsLayer');
+
+  public readonly panelItems = computed<MapLayerPanelItem[]>(() => [
+    panelItemForMapLayer(STREAMS_LAYER, MapLayerKey.Streams, STREAMS_STYLE, this.showStreams(), this.streamsLayer()),
+    panelItemForMapLayer(WATERSHEDS_LAYER, MapLayerKey.Watersheds, WATERSHEDS_STYLE, this.showWatersheds(), this.watershedsLayer()),
+    { key: STORMWATER_LAYER, title: 'Stormwater Network', visible: this.showStormwater(), legendImageUrl: OC_STORMWATER_NETWORK_LEGEND_IMAGE },
+    { key: SUBBASINS_LAYER, title: 'Regional Subbasins', visible: this.showSubbasins(), legend: SUBBASIN_LEGEND },
+  ]);
+
+  private hasOpenedOnWatershed = false;
+  /** The popup naming the subbasin last clicked. */
+  private subbasinPopup: Popup | null = null;
+  //#endregion
 
   constructor(
-    private appRef: ApplicationRef,
-    private cdr: ChangeDetectorRef,
-    private compileService: CustomCompileService,
     private watershedService: WatershedService,
     private lyraService: LyraService
-  ) { }
+  ) {
+    // The map opens on the middle of the watershed, once both it and the watershed's shape are here.
+    effect(() => {
+      const map = this.map();
+      const bounds = boundsOfGeoJSON(this.watershed());
+      if (!map || !bounds || this.hasOpenedOnWatershed) {
+        return;
+      }
+      this.hasOpenedOnWatershed = true;
+      const [west, south, east, north] = bounds;
+      untracked(() => map.jumpTo({ center: [(west + east) / 2, (south + north) / 2], zoom: STATION_MAP_ZOOM }));
+    });
+  }
 
   public ngOnInit(): void {
-    this.tileLayers = Object.assign({}, {
-      'Aerial': L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Aerial',
-        maxNativeZoom: 16,
-        maxZoom: 22
-      }),
-      'Street': L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Street',
-        maxNativeZoom: 16,
-        maxZoom: 22
-      }),
-      'Terrain': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Terrain',
-        maxNativeZoom: 16,
-        maxZoom: 22
-      }),
-      'Hillshade': L.tileLayer('https://wtb.maptiles.arcgis.com/arcgis/rest/services/World_Topo_Base/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Hillshade',
-        maxNativeZoom: 15,
-        maxZoom: 22
-      })
-    }, this.tileLayers);
+    this.watershedService.watershedsWatershedNameGetWatershedMaskGet(MASK_WATERSHED_NAME).subscribe(maskString => {
+      this.watershed.set(JSON.parse(maskString));
+    });
 
-    const backboneWMSOptions = ({
-      layers: 'Nebula:Backbones',
-      transparent: true,
-      format: 'image/png',
-      tiled: true,
-      pane: 'nebulaOverlayPane'
-    } as L.WMSOptions);
+    this.lyraService.getRSBTopoJson().subscribe(topoJSON => {
+      this.subbasins.set(subbasinsFromTopoJSON(topoJSON));
+    });
 
-    const watershedsWMSOptions = ({
-      layers: 'Nebula:Watersheds',
-      transparent: true,
-      format: 'image/png',
-      tiled: true,
-      pane: 'nebulaOverlayPane'
-    } as L.WMSOptions);
+    this.lyraService.getSiteLocationGeoJson().subscribe(sites => {
+      const stations: StationFeature[] = sites.features;
+      stations.forEach(x => {
+        if (x.properties.nearest_rainfall_station != null) {
+          x.properties.nearest_rainfall_station_info = stations.filter(y => y.properties.station === x.properties.nearest_rainfall_station)[0].properties;
+        }
+      });
+      this.stations.set(stations);
+      this.setupStationFilters();
 
+      this.selectedStationFilter.set(this.stationFilterTypes().filter(x => x.SiteFilterEnum == this.defaultSelectedMapFilter)[0]);
+      this.mapAndStationsLoadedEvent.emit();
+    });
+  }
 
-    this.overlayLayers = Object.assign({}, {
-      '<span><img src=\'../../assets/data-dashboard/backbone.png\' height=\'12px\' style=\'margin-bottom:3px;\' /> Streams</span>': L.tileLayer.wms(environment.geoserverMapServiceUrl + '/wms?', backboneWMSOptions),
-      '<span><img src=\'../../assets/data-dashboard/watershed.png\' height=\'12px\' style=\'margin-bottom:3px;\' /> Watersheds</span>': L.tileLayer.wms(environment.geoserverMapServiceUrl + '/wms?', watershedsWMSOptions),
-      '<span>Stormwater Network <br/> <img src=\'../../assets/data-dashboard/stormwaterNetwork.png\' height=\'50\'/> </span>': esri.dynamicMapLayer({ url: 'https://ocgis.com/arcpub/rest/services/Flood/Stormwater_Network/MapServer/' })
-    })
-
-    this.compileService.configure(this.appRef);
+  public ngOnDestroy(): void {
+    this.subbasinPopup?.remove();
   }
 
   public externalAddSiteVariableReturnMessageIfFailed(station:string, variableName:string) : string {
-    const selectedStation = this.allStations.filter(x => x.properties.station == station)[0];
+    const selectedStation = this.stations().filter(x => x.properties.station == station)[0];
     if (selectedStation == null || selectedStation == undefined) {
       return `Could not find station with ID:${station}`;
     }
@@ -190,12 +237,10 @@ export class StationSelectCardComponent implements OnInit, AfterViewInit {
 
   public updateSelectedStation(selectedStationProperties: any) {
     this.selectedSiteAvailableVariables.set(this.getAvailableVariables(selectedStationProperties));
-    this.canViewTributaryArea.set(selectedStationProperties.upstream);
+    this.canViewTributaryArea.set(!!selectedStationProperties.upstream);
     this.selectedSiteDescription.set(selectedStationProperties.stname);
     this.selectedSiteShortName.set(selectedStationProperties.shortname);
     this.selectedSiteStation.set(selectedStationProperties.station);
-    this.cdr.detectChanges();
-    this.map.invalidateSize();
   }
 
   public getAvailableVariables(featureProperties: any) : SiteVariable[] {
@@ -294,337 +339,92 @@ export class StationSelectCardComponent implements OnInit, AfterViewInit {
   }
 
   //#region mapFunctions
-  public ngAfterViewInit(): void {
-    this.initializeMap();
-  }
-
-  public initializeMap(): void {
-
-    const mapOptions: L.MapOptions = {
-      minZoom: 6,
-      maxZoom: 22,
-      layers: [
-        this.tileLayers.Street,
-        this.overlayLayers['<span><img src=\'../../assets/data-dashboard/backbone.png\' height=\'12px\' style=\'margin-bottom:3px;\' /> Streams</span>'],
-        this.overlayLayers['<span><img src=\'../../assets/data-dashboard/watershed.png\' height=\'12px\' style=\'margin-bottom:3px;\' /> Watersheds</span>'],
-      ],
-      gestureHandling: true,
-      loadingControl: true
-
-    } as L.MapOptions;
-
-    this.map = L.map(this.mapID, mapOptions);
-    this.initializePanes();
-    this.initializeMapEvents();
-
-    forkJoin([
-      this.watershedService.watershedsWatershedNameGetWatershedMaskGet('Aliso Creek'),
-      this.lyraService.getRSBTopoJson(),
-      this.lyraService.getSiteLocationGeoJson()
-    ]).subscribe(([maskString, topoJSON, sites]) => {
-      const mask = JSON.parse(maskString);
-      this.maskLayer = L.geoJSON(mask, {
-        invert: true,
-        style: function (feature) {
-          return {
-            fillColor: '#323232',
-            fill: true,
-            fillOpacity: 0.2,
-            color: '#3388ff',
-            weight: 5,
-            stroke: true
-          };
-        }
-      });
-
-      L.Map.addInitHook('addHandler', 'gestureHandling', GestureHandling);
-
-      this.maskLayer.addTo(this.map);
-      this.defaultFitBounds();
-
-      this.setupMarkers();
-
-      this.topoJSONrsbs = topoJSON;
-
-      const topoJSONOverlay = L.topoJson(topoJSON, {
-        style: function (feature) {
-          return {
-            color: '#ff4500',
-            opacity: 1,
-            weight: 1,
-            fillColor: '#35495d',
-            fillOpacity: 0.0,
-          };
-        },
-        onEachFeature: function (feature, layer) {
-          layer.bindPopup(
-            '<p>' + `CatchIDN: ${feature.properties.CatchIDN}` + '</p>'
-          );
-        },
-      });
-
-      this.overlayLayers[
-        '<span><img src=\'../../assets/data-dashboard/regionalSubbasin.png\' height=\'12px\' style=\'margin-bottom:3px;\' /> Regional Subbasins</span>'] = topoJSONOverlay;
-
-      this.setControl();
-
-      this.allStations = sites.features;
-      this.allStations.forEach(x => {
-        if (x.properties.nearest_rainfall_station != null) {
-          x.properties.nearest_rainfall_station_info = this.allStations.filter(y => y.properties.station === x.properties.nearest_rainfall_station)[0].properties;
-        }
-      });
-      this.setupStationFilterAndLayers();
-
-      this.selectedStationFilter.set(this.stationFilterTypes().filter(x => x.SiteFilterEnum == this.defaultSelectedMapFilter)[0]);
-      this.updateMarkerDisplay();
-      this.mapAndStationsLoadedEvent.emit();
-    });
-  }
-
-  public selectFeature(feature) {
-    if (this.currentlySelectedLayer) {
-      this.markers.clearLayers();
-      this.currentlySelectedLayer = null;
+  public selectFeature(feature: StationFeature) {
+    if (!feature) {
+      return;
     }
 
     this.clearTributaryAreaLayer();
-
-    this.currentlySelectedLayer = new L.GeoJSON(feature, {
-      pointToLayer: (feature, latlng) => {
-        return L.marker(latlng, { icon: this.selectedIconDefault, zIndexOffset: 1000 });
-      }
-    });
-
-    this.markers.addLayer(this.currentlySelectedLayer);
-    this.selectedStationProperties = feature.properties;
-    this.updateSelectedStation(this.selectedStationProperties);
+    this.selectedStationProperties.set(feature.properties);
+    this.updateSelectedStation(feature.properties);
   }
 
-  public setupStationFilterAndLayers() {
-    this.allStationsLayer = L.geoJSON(this.allStations);
+  public onPinClick(click: MapPinClick): void {
+    this.selectFeature(this.stations().find(x => x.properties.station === click.id));
+  }
 
-    const allSitesOption = new StationFilterSelect({ Display: 'All Sites', SiteFilterEnum: SiteFilterEnum.AllSites, Layer: this.allStationsLayer, Stations: this.allStations });
-
-    const rainfallOptions = this.allStations.filter(x => x.properties.has_rainfall);
-    this.hasRainfallLayer = L.geoJSON(rainfallOptions, {
-      pointToLayer: function (feature, latlng) {
-        return L.marker(latlng, { icon: this.rainfallIconDefault });
-      }.bind(this)
-    });
-
-    const rainfallOption = new StationFilterSelect({ Display: 'Has Rainfall Data', SiteFilterEnum: SiteFilterEnum.HasRainfall, Layer: this.hasRainfallLayer, Stations: rainfallOptions });
-
-    const dischargeOptions = this.allStations.filter(x => x.properties.has_discharge)
-    this.hasDischargeLayer = L.geoJSON(dischargeOptions, {
-      pointToLayer: function (feature, latlng) {
-        return L.marker(latlng, { icon: this.dischargeIconDefault });
-      }.bind(this)
-    });
-
-    const dischargeOption = new StationFilterSelect({ Display: 'Has Discharge Data', SiteFilterEnum: SiteFilterEnum.HasDischarge, Layer: this.hasDischargeLayer, Stations: dischargeOptions });
-
-    const conductivityOptions = this.allStations.filter(x => x.properties.has_conductivity)
-    this.hasConductivityLayer = L.geoJSON(conductivityOptions, {
-      pointToLayer: function (feature, latlng) {
-        return L.marker(latlng, { icon: this.conductivityIconDefault });
-      }.bind(this)
-    });
-
-    const conductivityOption = new StationFilterSelect({ Display: 'Has Conductivity Data', SiteFilterEnum: SiteFilterEnum.HasConductivity, Layer: this.hasConductivityLayer, Stations: conductivityOptions });
+  public setupStationFilters() {
+    const allStations = this.stations();
+    const allSitesOption = new StationFilterSelect({ Display: 'All Sites', SiteFilterEnum: SiteFilterEnum.AllSites, Stations: allStations });
+    const rainfallOption = new StationFilterSelect({ Display: 'Has Rainfall Data', SiteFilterEnum: SiteFilterEnum.HasRainfall, Stations: allStations.filter(x => x.properties.has_rainfall) });
+    const dischargeOption = new StationFilterSelect({ Display: 'Has Discharge Data', SiteFilterEnum: SiteFilterEnum.HasDischarge, Stations: allStations.filter(x => x.properties.has_discharge) });
+    const conductivityOption = new StationFilterSelect({ Display: 'Has Conductivity Data', SiteFilterEnum: SiteFilterEnum.HasConductivity, Stations: allStations.filter(x => x.properties.has_conductivity) });
 
     this.stationFilterTypes.set([allSitesOption, rainfallOption, dischargeOption, conductivityOption]);
   }
 
-  public initializePanes(): void {
-    const nebulaOverlayPane = this.map.createPane('nebulaOverlayPane');
-    nebulaOverlayPane.style.zIndex = 10000;
-    this.map.getPane('markerPane').style.zIndex = 10001;
-    this.map.getPane('popupPane').style.zIndex = 10002;
+  /** The pins follow the filter by themselves; a tributary area on the map is taken off it. */
+  public onStationFilterChange() {
+    this.clearTributaryAreaLayer();
   }
 
-  public setControl(): void {
-    const loadingControl = L.Control.loading({
-      separate: true
-    });
-    this.map.addControl(loadingControl);
-    this.layerControl = new L.Control.Layers(this.tileLayers, this.overlayLayers)
-      .addTo(this.map);
-    this.map.zoomControl.setPosition('topright');
-
-    this.afterSetControl.emit(this.layerControl);
+  public onLayerVisibleChange(change: MapLayerPanelChange): void {
+    switch (change.key) {
+      case STREAMS_LAYER:
+        this.showStreams.set(change.visible);
+        break;
+      case WATERSHEDS_LAYER:
+        this.showWatersheds.set(change.visible);
+        break;
+      case STORMWATER_LAYER:
+        this.showStormwater.set(change.visible);
+        break;
+      case SUBBASINS_LAYER:
+        this.showSubbasins.set(change.visible);
+        if (!change.visible) {
+          this.subbasinPopup?.remove();
+        }
+        break;
+    }
   }
 
-  public initializeMapEvents(): void {
-    this.map.on('load', (event: L.LeafletEvent) => {
-      this.afterLoadMap.emit(event);
-    });
-    this.map.on('moveend', (event: L.LeafletEvent) => {
-      this.onMapMoveEnd.emit(event);
-    });
-
-    let dblClickTimer = null;
-
-    //to handle click for select area vs double click for zoom
-    this.map.on('click', (event: L.LeafletEvent) => {
-      if (dblClickTimer !== null) {
-        return;
-      }
-      dblClickTimer = setTimeout(() => {
-        //this.getNeighborhoodFromLatLong(event.latlng, true);
-        dblClickTimer = null;
-      }, 200);
-    }).on('dblclick', () => {
-      clearTimeout(dblClickTimer);
-      dblClickTimer = null;
-      this.map.zoomIn();
-    })
-  }
-
-  //fitBounds will use it's default zoom level over what is sent in
-  //if it determines that its max zoom is further away. This can make the 
-  //map zoom out to inappropriate levels sometimes, and then setZoom 
-  //won't be honored because it's in the middle of a zoom. So we'll manipulate
-  //it a bit.
-  public defaultFitBounds(): void {
-    const target = this.map._getBoundsCenterZoom(this.maskLayer.getBounds(), null);
-    this.map.setView(target.center, this.defaultMapZoom, null);
-  }
-
-  //Known bug in leaflet that during bundling the default image locations can get messed up
-  //https://stackoverflow.com/questions/41144319/leaflet-marker-not-found-production-env
-  //We could do some kind of custom marker which would require less extra, but this should work for now
-  public setupMarkers() {
-    this.iconDefault = this.buildMarker('assets/marker-icon.png', 'assets/marker-icon-2x.png');
-    this.rainfallIconDefault = this.buildMarker('/assets/main/map-icons/marker-icon-orange.png', '/assets/main/map-icons/marker-icon-2x-orange.png');
-    this.dischargeIconDefault = this.buildMarker('/assets/main/map-icons/marker-icon-red.png', '/assets/main/map-icons/marker-icon-2x-red.png');
-    this.conductivityIconDefault = this.buildMarker('/assets/main/map-icons/marker-icon-violet.png', '/assets/main/map-icons/marker-icon-2x-violet.png');
-    this.selectedDataStationsIconDefault = this.buildMarker('/assets/main/map-icons/marker-icon-green.png', '/assets/main/map-icons/marker-icon-2x-green.png');
-
-    //this will be for the selected icon
-    this.markers = new L.FeatureGroup().addTo(this.map);
-    this.selectedIconDefault = this.buildMarker('/assets/main/map-icons/marker-icon-selected.png', '/assets/main/map-icons/marker-icon-2x-selected.png');
-
-    L.Marker.prototype.options.icon = this.iconDefault;
-  }
-
-  public buildMarker(iconUrl: string, iconRetinaUrl: string): any {
-    const shadowUrl = 'assets/marker-shadow.png';
-    return L.icon({
-      iconRetinaUrl,
-      iconUrl,
-      shadowUrl,
-      iconSize: [25, 41],
-      iconAnchor: [12, 41],
-      popupAnchor: [1, -34],
-      tooltipAnchor: [16, -28],
-      shadowSize: [41, 41]
-    });
+  /** A click on a subbasin, or on the tributary area, which is made of subbasins, names it in a popup. */
+  public onSubbasinClick(click: MapGeojsonFeatureClick): void {
+    const map = this.map();
+    if (!map || !isMapUsable(map)) {
+      return;
+    }
+    // A new popup each time: where a subbasin lies under the tributary area the click is reported for
+    // both, and only the last should stay open.
+    this.subbasinPopup?.remove();
+    this.subbasinPopup = new Popup().setLngLat(click.lngLat).setText(`CatchIDN: ${click.properties[SUBBASIN_ID_PROPERTY]}`).addTo(map);
   }
 
   public viewTributaryArea() {
-    if (!this.selectedStationProperties || !this.selectedStationProperties.upstream) {
+    if (!this.selectedStationProperties()?.upstream) {
       this.canZoomTributaryArea.set(false);
       this.canViewTributaryArea.set(false);
       return;
     }
 
-    const upstreamCatchIDNs = this.selectedStationProperties.upstream;
-    const tempRSBs = Object.assign({}, this.topoJSONrsbs);
-    const topoJSONObjects = tempRSBs.objects.data.geometries.filter(x => upstreamCatchIDNs.includes(x.properties.CatchIDN));
-    tempRSBs.objects = topoJSONObjects;
-    this.selectedStationTributaryAreaLayer = L.topoJson(tempRSBs, {
-      style: function (feature) {
-        return {
-          color: '#D55E00',
-          opacity: 1,
-          weight: 1,
-          fillColor: '#D55E00',
-          fillOpacity: 0.5,
-        };
-      },
-      onEachFeature: function (feature, layer) {
-        layer.bindPopup(
-          '<p>' + `CatchIDN: ${feature.properties.CatchIDN}` + '</p>'
-        );
-      },
-    });
-
-    this.selectedStationTributaryAreaLayer.addTo(this.map);
-    this.selectedStationTributaryAreaLayer.bringToFront();
     this.canZoomTributaryArea.set(true);
   }
 
   public zoomInOnTributaryArea() {
-    if (!this.selectedStationTributaryAreaLayer) {
-      this.canZoomTributaryArea.set(false);
+    const map = this.map();
+    const bounds = boundsOfGeoJSON(this.tributaryArea());
+    if (!map || !isMapUsable(map) || !bounds) {
       return;
     }
 
-    this.map.fitBounds(this.selectedStationTributaryAreaLayer.getBounds());
-  }
-
-  public updateMarkerDisplay() {
-    if (!this.stationFilterTypes()) {
-      return;
-    }
-
-    if (this.currentlySelectedUnderlyingLayer) {
-      this.currentlySelectedUnderlyingLayer = null;
-    }
-
-    if (this.siteLocationLayer) {
-      this.map.removeLayer(this.siteLocationLayer);
-      this.siteLocationLayer = null;
-    }
-
-    this.clearTributaryAreaLayer();
-
-    this.siteLocationLayer = this.selectedStationFilter().Layer;
-    this.siteLocationLayer.on('click', (event: L.LeafletEvent) => {
-      this.selectFeature(event.propagatedFrom.feature);
-    })
-
-    this.siteLocationLayer.addTo(this.map);
-    if (this.selectedDataStationsLayer) {
-      this.map.removeLayer(this.selectedDataStationsLayer);
-      this.selectedDataStationsLayer.addTo(this.map);
-    }
-    this.availableSitesToSearchFrom = this.selectedStationFilter().Stations;
+    // More room at the top, where the basemap picker sits.
+    map.fitBounds(bounds, { padding: { top: 60, right: 30, bottom: 30, left: 30 } });
   }
 
   clearTributaryAreaLayer() {
-    if (!this.selectedStationTributaryAreaLayer) {
-      return;
-    }
-    this.map.removeLayer(this.selectedStationTributaryAreaLayer);
-    this.selectedStationTributaryAreaLayer = null;
     this.canZoomTributaryArea.set(false);
-    this.canViewTributaryArea.set(false);
-  }
-
-  public updateSelectedDataStationsLayer() {
-    if (this.selectedDataStationsLayer) {
-      this.map.removeLayer(this.selectedDataStationsLayer);
-      this.selectedDataStationsLayer = null;
-    }
-
-    if (this.selectedVariables == null || this.selectedVariables.length == 0) {
-      return;
-    }
-
-    const selectedOptions = this.allStations.filter(x => this.selectedVariables.some(y => y.station == x.properties.station));
-    this.selectedDataStationsLayer = L.geoJSON(selectedOptions, {
-      pointToLayer: (feature, latlng) => {
-        return L.marker(latlng, { icon: this.selectedDataStationsIconDefault });
-      }
-    });
-
-    this.selectedDataStationsLayer.on('click', (event: L.LeafletEvent) => {
-      this.selectFeature(event.propagatedFrom.feature);
-    })
-
-    this.selectedDataStationsLayer.addTo(this.map);
+    // A popup naming one of its subbasins goes with it.
+    this.subbasinPopup?.remove();
   }
   //#endregion
 
@@ -641,9 +441,19 @@ export class StationSelectCardComponent implements OnInit, AfterViewInit {
   public searchResultFormatter = (result: StationSearchResult) => result.StationPropertyValue;
 
   public selectStationByStation(station: string) {
-    const selectedFeature = this.availableSitesToSearchFrom.find(x => x.properties.station === station);
+    // Among every station, not only the ones the filter keeps: a station with data in the selection
+    // has a pin whatever the filter.
+    const selectedFeature = this.stations().find(x => x.properties.station === station);
+    if (!selectedFeature) {
+      return;
+    }
+
     this.selectFeature(selectedFeature);
-    this.map.setView(this.currentlySelectedLayer.getBounds().getCenter());
+    const map = this.map();
+    if (map && isMapUsable(map)) {
+      const [longitude, latitude] = selectedFeature.geometry.coordinates;
+      map.panTo([longitude, latitude]);
+    }
   }
 
   // NgbTypeahead drives the dropdown from this operator rather than a
@@ -671,7 +481,7 @@ export class StationSelectCardComponent implements OnInit, AfterViewInit {
     ];
 
     const results: StationSearchResult[] = [];
-    this.availableSitesToSearchFrom.forEach(site => {
+    (this.selectedStationFilter()?.Stations ?? []).forEach(site => {
       matchableProperties.forEach(({ property, label }) => {
         const value = site.properties[property];
         if (value != null && value.toLowerCase().includes(searchText)) {
@@ -697,8 +507,7 @@ export interface StationSearchResult {
 export class StationFilterSelect {
   Display: string;
   SiteFilterEnum: SiteFilterEnum
-  Layer: any;
-  Stations: any[];
+  Stations: StationFeature[];
 
   public constructor(obj?: any) {
     Object.assign(this, obj);
