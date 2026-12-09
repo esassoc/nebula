@@ -14,7 +14,7 @@ A water resources management platform built with an ASP.NET Core 8 API backend a
 | Auth           | Auth0 (JWT Bearer tokens)                                     |
 | Maps           | MapLibre GL, with layers served by the API (Nebula.MapLayers) |
 | UI             | PrimeNG 20, ng-bootstrap 19, ag-grid 34, Bootstrap 5         |
-| Rich Text      | TinyMCE 8                                                     |
+| Rich Text      | Tiptap 3 (`esa-rich-text-editor` in `shared/components`)      |
 | Charts         | Vega / Vega-Lite                                              |
 | Infrastructure | Terraform (Azure), Helm, Docker, Azure DevOps CI/CD          |
 | Monitoring     | Datadog synthetic tests, Serilog structured logging           |

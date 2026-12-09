@@ -1,4 +1,4 @@
-import { AfterViewChecked, Component, Input, OnInit, ViewChild, signal, inject } from '@angular/core';
+import { Component, Input, OnInit, signal, inject } from '@angular/core';
 import { SafeHtml, DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthenticationService } from 'src/app/services/authentication.service';
@@ -6,8 +6,6 @@ import { Alert } from 'src/app/shared/models/alert';
 import { AlertContext } from 'src/app/shared/models/enums/alert-context.enum';
 import { AlertService } from 'src/app/shared/services/alert.service';
 import { CustomPageDto, CustomPageService, CustomPageUpsertDto } from 'src/app/shared/generated';
-import { EditorComponent } from '@tinymce/tinymce-angular';
-import TinyMCEHelpers from 'src/app/shared/helpers/tiny-mce-helpers';
 import { trustSanitizedHtml } from 'src/app/shared/helpers/sanitize-html';
 
 @Component({
@@ -16,10 +14,7 @@ import { trustSanitizedHtml } from 'src/app/shared/helpers/sanitize-html';
     styleUrls: ['./custom-page-detail.component.scss'],
     standalone: false
 })
-export class CustomPageDetailComponent implements OnInit, AfterViewChecked {
-  @ViewChild('tinyMceEditor') tinyMceEditor: EditorComponent;
-  public tinyMceConfig: object;
-  
+export class CustomPageDetailComponent implements OnInit {
   @Input() customPageVanityUrl: string;
   public customPageContent = signal<SafeHtml>(null);
   public customPageDisplayName = signal<string>(null);
@@ -28,7 +23,6 @@ export class CustomPageDetailComponent implements OnInit, AfterViewChecked {
   public isEditing = signal(false);
   public emptyContent = signal(false);
   
-  public editor;
   public editedContent: string;
   
   private authenticationService = inject(AuthenticationService);
@@ -58,19 +52,6 @@ export class CustomPageDetailComponent implements OnInit, AfterViewChecked {
       this.customPageService.customPagesGetByURLCustomPageVanityURLRolesGet(vanityUrl).subscribe(pageRoleDtos => {
         this.viewableRoleIDs.set(pageRoleDtos.map(pageRole => pageRole.RoleID));
       });
-    }
-  }
-
-  ngAfterViewChecked() {
-    // viewChild is updated after the view has been checked
-    this.initalizeEditor();
-  }
-
-  initalizeEditor() {
-    if (!this.isLoading() && this.isEditing()) {
-      this.tinyMceConfig = TinyMCEHelpers.DefaultInitConfig(
-        this.tinyMceEditor
-      );
     }
   }
 
@@ -118,10 +99,6 @@ export class CustomPageDetailComponent implements OnInit, AfterViewChecked {
     // the empty-state block when it is true.
     this.emptyContent.set(!customPage.CustomPageContent);
     this.isLoading.set(false);
-  }
-
-  public isUploadingImage(): boolean {
-    return this.editor && this.editor.isReadOnly;
   }
 
 }

@@ -23,8 +23,7 @@ import { LinkToAnalysisComponent } from './components/link-to-analysis/link-to-a
 import { CustomDropdownFilterComponent } from './components/custom-dropdown-filter/custom-dropdown-filter.component';
 import { CsvDownloadButtonComponent } from './components/csv-download-button/csv-download-button.component';
 import { ClearGridFiltersButtonComponent } from './components/clear-grid-filters-button/clear-grid-filters-button.component';
-import { EditorModule, TINYMCE_SCRIPT_SRC } from '@tinymce/tinymce-angular';
-import { TinyMceConfigPipe } from './pipes/tiny-mce-config.pipe';
+import { RichTextEditorComponent } from './components/rich-text-editor/rich-text-editor.component';
 import { NebulaMaplibreMapComponent } from './components/map/nebula-maplibre-map/nebula-maplibre-map.component';
 import { MapLayerComponent } from './components/map/map-layer/map-layer.component';
 import { MapLayerFeaturesComponent } from './components/map/map-layer-features/map-layer-features.component';
@@ -52,8 +51,7 @@ import { MapRasterLayerComponent } from './components/map/map-raster-layer/map-r
     LinkToAnalysisComponent,
     CustomDropdownFilterComponent,
     CsvDownloadButtonComponent,
-    ClearGridFiltersButtonComponent,
-    TinyMceConfigPipe
+    ClearGridFiltersButtonComponent
   ],
   exports: [
     AlertDisplayComponent,
@@ -71,14 +69,13 @@ import { MapRasterLayerComponent } from './components/map/map-raster-layer/map-r
     LinkToAnalysisComponent,
     CsvDownloadButtonComponent,
     ClearGridFiltersButtonComponent,
-    EditorModule,
-    TinyMceConfigPipe
+    RichTextEditorComponent
   ], imports: [CommonModule,
     FormsModule,
     ReactiveFormsModule,
     RouterModule,
     SelectDropDownModule,
-    EditorModule,
+    RichTextEditorComponent,
     NgbModule,
     NgSelectModule,
     NebulaMaplibreMapComponent,
@@ -87,9 +84,7 @@ import { MapRasterLayerComponent } from './components/map/map-raster-layer/map-r
     MapLayerPanelComponent,
     MapGeojsonLayerComponent,
     MapPointClusterLayerComponent,
-    MapRasterLayerComponent], providers: [
-      { provide: TINYMCE_SCRIPT_SRC, useValue: 'assets/tinymce/tinymce.min.js' },
-    ]
+    MapRasterLayerComponent], providers: []
 })
 export class SharedModule {
   static forRoot(): ModuleWithProviders<SharedModule> {

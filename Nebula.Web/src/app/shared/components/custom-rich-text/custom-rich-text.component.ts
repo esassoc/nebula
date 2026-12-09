@@ -1,10 +1,9 @@
-import { Component, OnInit, Input, ViewChild, signal, computed, inject } from '@angular/core';
+import { Component, OnInit, Input, signal, computed, inject } from '@angular/core';
 import { AuthenticationService } from 'src/app/services/authentication.service';
 import { AlertService } from '../../services/alert.service';
 import { Alert } from '../../models/alert';
 import { AlertContext } from '../../models/enums/alert-context.enum';
 import { CustomRichTextDto, CustomRichTextService } from '../../generated';
-import { EditorComponent } from '@tinymce/tinymce-angular';
 
 @Component({
   selector: 'custom-rich-text',
@@ -13,9 +12,6 @@ import { EditorComponent } from '@tinymce/tinymce-angular';
   standalone: false
 })
 export class CustomRichTextComponent implements OnInit {
-  @ViewChild('tinyMceEditor') tinyMceEditor: EditorComponent;
-  public tinyMceConfig: object;
-
   private authenticationService = inject(AuthenticationService);
 
   @Input() customRichTextTypeID: number;
@@ -26,7 +22,6 @@ export class CustomRichTextComponent implements OnInit {
   public isEditing = signal(false);
   public emptyContent = signal(false);
   public editedContent: string;
-  public editor;
 
   // Derived from the auth signal rather than captured once via subscribe, so it
   // stays correct if the user resolves after this component initialises.
