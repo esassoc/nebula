@@ -39,7 +39,6 @@
                             "node_modules/@ng-select/ng-select/themes/default.theme.css"
                         ],
                         "scripts": [
-                            "node_modules/jquery/dist/jquery.slim.min.js",
                             "node_modules/@popperjs/core/dist/umd/popper.min.js",
                             "node_modules/bootstrap/dist/js/bootstrap.min.js",
                             "node_modules/iso8601-js-period/iso8601.js",
@@ -135,25 +134,6 @@
                             "src/**/*.ts",
                             "src/**/*.html"
                         ]
-                    }
-                }
-            }
-        },
-        "Nebula.Web-e2e": {
-            "root": "e2e/",
-            "projectType": "application",
-            "prefix": "",
-            "architect": {
-                "e2e": {
-                    "builder": "@angular-devkit/build-angular:protractor",
-                    "options": {
-                        "protractorConfig": "e2e/protractor.conf.js",
-                        "devServerTarget": "Nebula.Web:serve"
-                    },
-                    "configurations": {
-                        "production": {
-                            "devServerTarget": "Nebula.Web:serve:production"
-                        }
                     }
                 }
             }
