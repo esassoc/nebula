@@ -16,32 +16,6 @@ services:
       retries: 10
       start_period: 30s
 
-  # GeoServer serves the WMS/WFS layers the maps depend on. wave-runup's
-  # devcontainer has no equivalent -- this is nebula-specific.
-  # The data_dir is bind-mounted from the repo rather than an absolute host
-  # path (docker-compose/docker-compose.override.yml hardcodes
-  # c:/git/sitkatech/nebula/..., which only works on one machine).
-  nebula.geoserver:
-    image: kartoza/geoserver:3.0.2
-    environment:
-      ENABLE_JSONP: "true"
-      CATALINA_OPTS: "-DALLOW_ENV_PARAMETRIZATION=true"
-      ENV_PROPERTIES: /opt/geoserver/geoserver-environment.properties
-      STABLE_EXTENSIONS: sqlserver-plugin
-      TOMCAT_EXTRAS: "false"
-      ROOT_WEBAPP_REDIRECT: "true"
-      SAMPLE_DATA: "false"
-      GEOSERVER_ADMIN_USER: ${GEOSERVER_ADMIN_USER:-admin}
-      GEOSERVER_ADMIN_PASSWORD: ${GEOSERVER_ADMIN_PASSWORD:-geomaster}
-    ports:
-      - "${GEOSERVER_PORT:-12168}:8080"
-    volumes:
-      - ../Nebula.GeoServer/data_dir:/opt/geoserver/data_dir
-      - ./geoserver-environment.properties:/opt/geoserver/geoserver-environment.properties:ro
-    depends_on:
-      nebula.db:
-        condition: service_healthy
-
   nebula.dev:
     build:
       context: ..

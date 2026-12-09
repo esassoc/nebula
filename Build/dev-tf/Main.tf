@@ -13,9 +13,7 @@
 #
 # Deliberately smaller than wave-runup's equivalent:
 #   - No dev storage account or blob container. NebulaConfiguration declares no
-#     AzureBlobStorageConnectionString and the API never touches blob storage;
-#     the only storage in this app is GeoServer's Azure File share, which is a
-#     deployed-environment concern, not a dev one.
+#     AzureBlobStorageConnectionString and the API never touches blob storage.
 #   - No dev user-assigned identity. wave-runup needs one so its dev workloads
 #     can reach blob storage; nebula's devcontainer authenticates as the
 #     developer, so there is nothing for an identity to do.

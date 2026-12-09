@@ -18,16 +18,8 @@ Nebula.API/appsecrets.json
 # Empty manifest the .NET 10 SDK's `dotnet new tool-manifest` drops in the
 # project dir on every Debug build; the real manifest is .config/dotnet-tools.json
 Nebula.API/dotnet-tools.json
-Nebula.GeoServer/data_dir/geoserver-environment.properties
-Nebula.GeoServer/data_dir/.updatepassword.lock
-Nebula.GeoServer/data_dir/security/*
 Nebula.Web/.vscode
 
 /Build/secrets.ini
 /Build/temp/NebulaDB.bacpac
-/Nebula.GeoServer/data_dir/gwc/diskquota_page_store_hsql
-/Nebula.GeoServer/data_dir/logs/geoserver.log
-/Nebula.GeoServer/data_dir/gwc/diskquota_page_store_hsql/diskquota.data
-/Nebula.GeoServer/data_dir/gwc/diskquota_page_store_hsql/diskquota.properties
-/Nebula.GeoServer/data_dir/gwc/diskquota_page_store_hsql/diskquota.script
 Nebula.Tests/environment.json

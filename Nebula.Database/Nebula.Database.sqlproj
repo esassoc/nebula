@@ -94,9 +94,6 @@
     <Build Include="dbo\Tables\dbo.MenuItem.sql" />
     <Build Include="dbo\Tables\dbo.RegionalSubbasin.sql" />
     <Build Include="dbo\Tables\dbo.Watershed.sql" />
-    <Build Include="dbo\Views\dbo.vGeoServerBackbones.sql" />
-    <Build Include="dbo\Views\dbo.vGeoServerRegionalSubbasins.sql" />
-    <Build Include="dbo\Views\dbo.vGeoServerWatersheds.sql" />
     <Build Include="dbo\Views\dbo.vMapLayerStream.sql" />
     <Build Include="dbo\Views\dbo.vMapLayerWatershed.sql" />
     <Build Include="dbo\Tables\dbo.MapLayerVersion.sql" />
@@ -112,6 +109,7 @@
   <ItemGroup>
     <PostDeploy Include="Scripts\Script.PostDeployment.sql" />
     <None Include="Scripts\ReleaseScripts\0008 - Update Users.sql" />
+    <None Include="Scripts\ReleaseScripts\0010 - Drop the map server SQL user.sql" />
   </ItemGroup>
   <ItemGroup>
     <PreDeploy Include="Scripts\Script.PreDeployment.sql" />
