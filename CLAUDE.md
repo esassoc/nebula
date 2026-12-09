@@ -24,6 +24,7 @@ A water resources management platform built with an ASP.NET Core 8 API backend a
 
 ```
 Nebula.API/           - ASP.NET Core Web API (controllers, services, config)
+Nebula.MapLayers/     - Map layers served by the API as vector tiles and GeoJSON (see its README)
 Nebula.EFModels/      - Entity Framework Core models & DbContext
 Nebula.Models/        - DTOs and helper classes
 Nebula.Database/      - SQL Server Database Project (.sqlproj / DACPAC)

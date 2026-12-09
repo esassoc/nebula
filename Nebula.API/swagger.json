@@ -655,6 +655,425 @@
         }
       }
     },
+    "/map-layers": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerManifestDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerManifestDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerManifestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/tiles/{z}/{x}/{y}.pbf": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.mapbox-vector-tile": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/features": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapLayerFeatureIDsDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapLayerFeatureIDsDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapLayerFeatureIDsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/at": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "latitude",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/in": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bbox",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IFeature"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/pmtiles": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.pmtiles": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Partial Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/menuItems": {
       "get": {
         "tags": [
@@ -1160,6 +1579,101 @@
         "type": "object",
         "additionalProperties": false
       },
+      "Coordinate": {
+        "type": "object",
+        "properties": {
+          "X": {
+            "type": "number",
+            "format": "double"
+          },
+          "Y": {
+            "type": "number",
+            "format": "double"
+          },
+          "Z": {
+            "type": "number",
+            "format": "double"
+          },
+          "M": {
+            "type": "number",
+            "format": "double"
+          },
+          "CoordinateValue": {
+            "$ref": "#/components/schemas/Coordinate"
+          },
+          "IsValid": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CoordinateEqualityComparer": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "CoordinateSequence": {
+        "type": "object",
+        "properties": {
+          "Dimension": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "Measures": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "Spatial": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "Ordinates": {
+            "$ref": "#/components/schemas/Ordinates"
+          },
+          "HasZ": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "HasM": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "ZOrdinateIndex": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "MOrdinateIndex": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "First": {
+            "$ref": "#/components/schemas/Coordinate"
+          },
+          "Last": {
+            "$ref": "#/components/schemas/Coordinate"
+          },
+          "Count": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CoordinateSequenceFactory": {
+        "type": "object",
+        "properties": {
+          "Ordinates": {
+            "$ref": "#/components/schemas/Ordinates"
+          }
+        },
+        "additionalProperties": false
+      },
       "CustomPageDto": {
         "type": "object",
         "properties": {
@@ -1339,6 +1853,90 @@
         },
         "additionalProperties": false
       },
+      "Dimension": {
+        "enum": [
+          "Point",
+          "Curve",
+          "Surface",
+          "Collapse",
+          "Dontcare",
+          "True",
+          "False"
+        ],
+        "type": "string"
+      },
+      "ElevationModel": {
+        "type": "object",
+        "properties": {
+          "Extent": {
+            "$ref": "#/components/schemas/Envelope"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Envelope": {
+        "type": "object",
+        "properties": {
+          "IsNull": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "Width": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "Height": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "Diameter": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "MinX": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "MaxX": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "MinY": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "MaxY": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "Area": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "MinExtent": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "MaxExtent": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "Centre": {
+            "$ref": "#/components/schemas/Coordinate"
+          }
+        },
+        "additionalProperties": false
+      },
       "FieldDefinitionDto": {
         "type": "object",
         "properties": {
@@ -1374,6 +1972,238 @@
         },
         "additionalProperties": false
       },
+      "Geometry": {
+        "type": "object",
+        "properties": {
+          "Factory": {
+            "$ref": "#/components/schemas/GeometryFactory"
+          },
+          "UserData": {
+            "nullable": true
+          },
+          "SRID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "GeometryType": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
+          "OgcGeometryType": {
+            "$ref": "#/components/schemas/OgcGeometryType"
+          },
+          "PrecisionModel": {
+            "$ref": "#/components/schemas/PrecisionModel"
+          },
+          "Coordinate": {
+            "$ref": "#/components/schemas/Coordinate"
+          },
+          "Coordinates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Coordinate"
+            },
+            "nullable": true,
+            "readOnly": true
+          },
+          "NumPoints": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "NumGeometries": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "IsSimple": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "IsValid": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "IsEmpty": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "Area": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "Length": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "Centroid": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "InteriorPoint": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "PointOnSurface": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "Dimension": {
+            "$ref": "#/components/schemas/Dimension"
+          },
+          "Boundary": {
+            "$ref": "#/components/schemas/Geometry"
+          },
+          "BoundaryDimension": {
+            "$ref": "#/components/schemas/Dimension"
+          },
+          "Envelope": {
+            "$ref": "#/components/schemas/Geometry"
+          },
+          "EnvelopeInternal": {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          "IsRectangle": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "GeometryFactory": {
+        "type": "object",
+        "properties": {
+          "PrecisionModel": {
+            "$ref": "#/components/schemas/PrecisionModel"
+          },
+          "CoordinateSequenceFactory": {
+            "$ref": "#/components/schemas/CoordinateSequenceFactory"
+          },
+          "SRID": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "ElevationModel": {
+            "$ref": "#/components/schemas/ElevationModel"
+          },
+          "GeometryServices": {
+            "$ref": "#/components/schemas/NtsGeometryServices"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GeometryOverlay": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "GeometryRelate": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "IAttributesTable": {
+        "type": "object",
+        "properties": {
+          "Count": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "IFeature": {
+        "type": "object",
+        "properties": {
+          "Geometry": {
+            "$ref": "#/components/schemas/Geometry"
+          },
+          "BoundingBox": {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          "Attributes": {
+            "$ref": "#/components/schemas/IAttributesTable"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MapLayerFeatureIDsDto": {
+        "type": "object",
+        "properties": {
+          "IDs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MapLayerKey": {
+        "enum": [
+          "Watersheds",
+          "Streams"
+        ],
+        "type": "string"
+      },
+      "MapLayerManifestDto": {
+        "type": "object",
+        "properties": {
+          "Layers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapLayerManifestItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MapLayerManifestItemDto": {
+        "type": "object",
+        "properties": {
+          "Key": {
+            "$ref": "#/components/schemas/MapLayerKey"
+          },
+          "SourceLayer": {
+            "type": "string",
+            "nullable": true
+          },
+          "Refresh": {
+            "$ref": "#/components/schemas/RefreshPattern"
+          },
+          "Serving": {
+            "$ref": "#/components/schemas/ServingMode"
+          },
+          "Version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "MinZoom": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "MaxZoom": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "IDAttribute": {
+            "type": "string",
+            "nullable": true
+          },
+          "TilesUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "PmtilesUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "MenuItemDto": {
         "type": "object",
         "properties": {
@@ -1391,6 +2221,288 @@
           }
         },
         "additionalProperties": false
+      },
+      "NtsGeometryServices": {
+        "type": "object",
+        "properties": {
+          "GeometryOverlay": {
+            "$ref": "#/components/schemas/GeometryOverlay"
+          },
+          "GeometryRelate": {
+            "$ref": "#/components/schemas/GeometryRelate"
+          },
+          "CoordinateEqualityComparer": {
+            "$ref": "#/components/schemas/CoordinateEqualityComparer"
+          },
+          "DefaultSRID": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "DefaultCoordinateSequenceFactory": {
+            "$ref": "#/components/schemas/CoordinateSequenceFactory"
+          },
+          "DefaultPrecisionModel": {
+            "$ref": "#/components/schemas/PrecisionModel"
+          },
+          "DefaultElevationModel": {
+            "$ref": "#/components/schemas/ElevationModel"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OgcGeometryType": {
+        "enum": [
+          "Point",
+          "LineString",
+          "Polygon",
+          "MultiPoint",
+          "MultiLineString",
+          "MultiPolygon",
+          "GeometryCollection",
+          "CircularString",
+          "CompoundCurve",
+          "CurvePolygon",
+          "MultiCurve",
+          "MultiSurface",
+          "Curve",
+          "Surface",
+          "PolyhedralSurface",
+          "TIN"
+        ],
+        "type": "string"
+      },
+      "Ordinates": {
+        "enum": [
+          "None",
+          "X",
+          "Y",
+          "XY",
+          "Z",
+          "XYZ",
+          "Spatial4",
+          "Spatial5",
+          "Spatial6",
+          "Spatial7",
+          "Spatial8",
+          "Spatial9",
+          "Spatial10",
+          "Spatial11",
+          "Spatial12",
+          "Spatial13",
+          "Spatial14",
+          "Spatial15",
+          "Spatial16",
+          "AllSpatialOrdinates",
+          "M",
+          "XYM",
+          "XYZM",
+          "Measure2",
+          "Measure3",
+          "Measure4",
+          "Measure5",
+          "Measure6",
+          "Measure7",
+          "Measure8",
+          "Measure9",
+          "Measure10",
+          "Measure11",
+          "Measure12",
+          "Measure13",
+          "Measure14",
+          "Measure15",
+          "Measure16",
+          "AllMeasureOrdinates",
+          "AllOrdinates"
+        ],
+        "type": "string"
+      },
+      "Point": {
+        "type": "object",
+        "properties": {
+          "Factory": {
+            "$ref": "#/components/schemas/GeometryFactory"
+          },
+          "UserData": {
+            "nullable": true
+          },
+          "SRID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "PrecisionModel": {
+            "$ref": "#/components/schemas/PrecisionModel"
+          },
+          "NumGeometries": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "IsSimple": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "IsValid": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "Area": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "Length": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "Centroid": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "InteriorPoint": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "PointOnSurface": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "Envelope": {
+            "$ref": "#/components/schemas/Geometry"
+          },
+          "EnvelopeInternal": {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          "IsRectangle": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "CoordinateSequence": {
+            "$ref": "#/components/schemas/CoordinateSequence"
+          },
+          "Coordinates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Coordinate"
+            },
+            "nullable": true,
+            "readOnly": true
+          },
+          "NumPoints": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "IsEmpty": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "Dimension": {
+            "$ref": "#/components/schemas/Dimension"
+          },
+          "BoundaryDimension": {
+            "$ref": "#/components/schemas/Dimension"
+          },
+          "X": {
+            "type": "number",
+            "format": "double"
+          },
+          "Y": {
+            "type": "number",
+            "format": "double"
+          },
+          "Coordinate": {
+            "$ref": "#/components/schemas/Coordinate"
+          },
+          "GeometryType": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
+          "OgcGeometryType": {
+            "$ref": "#/components/schemas/OgcGeometryType"
+          },
+          "Boundary": {
+            "$ref": "#/components/schemas/Geometry"
+          },
+          "Z": {
+            "type": "number",
+            "format": "double"
+          },
+          "M": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PrecisionModel": {
+        "type": "object",
+        "properties": {
+          "IsFloating": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "MaximumSignificantDigits": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "Scale": {
+            "type": "number",
+            "format": "double"
+          },
+          "GridSize": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "PrecisionModelType": {
+            "$ref": "#/components/schemas/PrecisionModels"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PrecisionModels": {
+        "enum": [
+          "Floating",
+          "FloatingSingle",
+          "Fixed"
+        ],
+        "type": "string"
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": { }
+      },
+      "RefreshPattern": {
+        "enum": [
+          "Static",
+          "Batch",
+          "Live"
+        ],
+        "type": "string"
       },
       "RoleDto": {
         "type": "object",
@@ -1417,6 +2529,13 @@
           }
         },
         "additionalProperties": false
+      },
+      "ServingMode": {
+        "enum": [
+          "Tiles",
+          "Pmtiles"
+        ],
+        "type": "string"
       },
       "SystemInfoDto": {
         "type": "object",
@@ -1646,6 +2765,9 @@
     },
     {
       "name": "FieldDefinition"
+    },
+    {
+      "name": "MapLayers"
     },
     {
       "name": "MenuItem"

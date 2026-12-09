@@ -32,6 +32,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Nebula.EFModels\Nebula.EFModels.csproj" />
     <ProjectReference Include="..\Nebula.Models\Nebula.Models.csproj" />
+    <ProjectReference Include="..\Nebula.MapLayers\Nebula.MapLayers.csproj" />
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition=" '$(Configuration)' == 'Debug' ">
