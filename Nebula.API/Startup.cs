@@ -83,14 +83,14 @@ namespace Nebula.API
 
             services.AddDbContext<NebulaDbContext>(c =>
             {
-                c.UseSqlServer(nebulaConfiguration.DB_CONNECTION_STRING, x =>
+                c.UseSqlServer(nebulaConfiguration.DatabaseConnectionString, x =>
                 {
                     x.CommandTimeout((int)TimeSpan.FromMinutes(3).TotalSeconds);
                     x.UseNetTopologySuite();
                 });
             });
 
-            // Map layers read through their own connection (see NebulaConfiguration.MAP_LAYER_CONNECTION_STRING).
+            // Map layers read through their own connection (see NebulaConfiguration.MapLayerConnectionString).
             // Outside Development it is required, so the anonymous map endpoints never read as the application.
             // It is resolved when the map layers are first used and not here: the build's swagger step starts
             // this class with no configuration at all.
@@ -98,8 +98,8 @@ namespace Nebula.API
             var environmentName = _environment.EnvironmentName;
             services.AddMapLayers(options =>
             {
-                options.ConnectionString = MapLayerConnection.Resolve(nebulaConfiguration?.MAP_LAYER_CONNECTION_STRING,
-                    nebulaConfiguration?.DB_CONNECTION_STRING, isDevelopment, environmentName);
+                options.ConnectionString = MapLayerConnection.Resolve(nebulaConfiguration?.MapLayerConnectionString,
+                    nebulaConfiguration?.DatabaseConnectionString, isDevelopment, environmentName);
                 // And the connection it is given must not be able to write, whichever identity it resolves to.
                 options.RequireReadOnlyConnection = !isDevelopment;
             });

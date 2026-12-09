@@ -7,7 +7,7 @@ Serves the map's vector layers from the API: a manifest, vector tiles, and whole
 
 ## How it reads the database
 
-The endpoints are open to anyone, so they do not use the application's connection. They read through `MAP_LAYER_CONNECTION_STRING`, which signs in as an identity that holds the `MapLayerReader` database role and nothing else: `SELECT` on the map-layer views and on `dbo.MapLayerVersion`. Outside local development the setting is required and the connection is refused if it could change data. Locally, leave it unset and the map layers share `DB_CONNECTION_STRING`.
+The endpoints are open to anyone, so they do not use the application's connection. They read through `MapLayerConnectionString`, which signs in as an identity that holds the `MapLayerReader` database role and nothing else: `SELECT` on the map-layer views and on `dbo.MapLayerVersion`. Outside local development the setting is required and the connection is refused if it could change data. Locally, leave it unset and the map layers share `DatabaseConnectionString`.
 
 ## Adding or changing a layer
 

@@ -294,7 +294,7 @@ output "database_id" {
 
 ### API Sql user/login: RETIRED ###
 # The API authenticates to SQL as the workload identity
-# (Authentication=Active Directory Default -- see the DB-CONNECTION-STRING
+# (Authentication=Active Directory Default -- see the DatabaseConnectionString
 # secret below), so the NebulaWeb SQL login, its generated password and the
 # sqlApiUsername/sqlApiPassword/sqlApiConnectionString vault secrets are gone.
 # GeoServer's SQL login is deliberately unaffected: its JDBC store has no
@@ -500,7 +500,7 @@ resource "azurerm_role_assignment" "identity_kv_secrets_user" {
 #
 # It is federated to the same nebula-api ServiceAccount as the application
 # identity above. The pod asks for it by client id, which the
-# MAP-LAYER-CONNECTION-STRING secret below carries; the pod's default identity
+# MapLayerConnectionString secret below carries; the pod's default identity
 # (AZURE_CLIENT_ID) stays the application identity. It has no Azure role
 # assignments: it is only ever used to sign in to SQL.
 resource "azurerm_user_assigned_identity" "maplayer" {
@@ -628,11 +628,11 @@ resource "azurerm_role_assignment" "h2o_readers_group_blob_reader" {
 }
 
 # --- Runtime app secrets ----------------------------------------------------
-# Names map onto config keys via NebulaKeyVaultSecretManager: '--' -> ':' and
-# '-' -> '_', so DB-CONNECTION-STRING lands on DB_CONNECTION_STRING (KV names
-# cannot contain underscores). The other names map 1:1.
+# Each secret is named for the NebulaConfiguration key it sets, so the names
+# map 1:1. (NebulaKeyVaultSecretManager would also turn '--' into ':' and '-'
+# into '_', for a key that a vault name cannot spell; none here needs it.)
 resource "azurerm_key_vault_secret" "appDbConnectionString" {
-  name         = "DB-CONNECTION-STRING"
+  name         = "DatabaseConnectionString"
   # AAD-based auth. The pod authenticates via DefaultAzureCredential (workload
   # identity -> azurerm_user_assigned_identity.nebula above). The DB user for
   # that identity is created by the pipeline's db-aad-user step after every
@@ -646,13 +646,13 @@ resource "azurerm_key_vault_secret" "appDbConnectionString" {
 
 # Only seed when a value was supplied (avoids writing empty secrets).
 # The connection the map-layer endpoints read with. Same server and database as
-# DB-CONNECTION-STRING; "User Id" is the client id of the read-only map-layer
+# DatabaseConnectionString; "User Id" is the client id of the read-only map-layer
 # identity, which makes the driver's DefaultAzureCredential ask for that identity
 # instead of the pod's default one. Outside Development the map-layer endpoints
 # fail when this is missing; they never fall back to the application's
-# connection. Lands on MAP_LAYER_CONNECTION_STRING ('-' -> '_').
+# connection.
 resource "azurerm_key_vault_secret" "appMapLayerConnectionString" {
-  name         = "MAP-LAYER-CONNECTION-STRING"
+  name         = "MapLayerConnectionString"
   value        = "Server=tcp:${data.azurerm_mssql_server.spoke.fully_qualified_domain_name},1433;Database=${var.databaseName};Authentication=Active Directory Default;User Id=${azurerm_user_assigned_identity.maplayer.client_id};Encrypt=True;"
   key_vault_id = azurerm_key_vault.web.id
   tags         = local.tags

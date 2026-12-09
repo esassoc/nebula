@@ -26,7 +26,7 @@ namespace Nebula.API.Services
             }
 
             throw new InvalidOperationException(
-                $"MAP_LAYER_CONNECTION_STRING is not set. Outside local development (this is '{environmentName}') the map layers need their own read-only connection; " +
+                $"MapLayerConnectionString is not set. Outside local development (this is '{environmentName}') the map layers need their own read-only connection; " +
                 "the deploy pipeline writes it to this environment's Key Vault.");
         }
     }
