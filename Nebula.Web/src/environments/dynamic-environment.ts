@@ -29,10 +29,6 @@ export class DynamicEnvironment {
     return window.config.createAccountUrl;
   }
 
-  public get geoserverMapServiceUrl() {
-    return window.config.geoserverMapServiceUrl;
-  }
-
   public get auth0Configuration() {
     return window.config.auth0Configuration;
   }

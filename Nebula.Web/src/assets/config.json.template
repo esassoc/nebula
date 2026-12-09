@@ -4,8 +4,6 @@
     "dev": [TODO],
     "mainAppApiUrl": [TODO],
     "createAccountUrl": [TODO],
-  
-    "geoserverMapServiceUrl": [TODO],
 
     "auth0Configuration": {
       "domain": [TODO],

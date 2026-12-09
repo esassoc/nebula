@@ -1,5 +1,5 @@
 /**
- * Diagonal hatching for map fills, the MapLibre stand-in for the GeoServer styles' `shape://slash` fill.
+ * Diagonal hatching for map fills.
  *
  * A style asks for a hatch by naming it in `fill-pattern` (`hatchPatternID`). MapLibre has no such image,
  * so it asks the map for one, and the map host answers with `hatchPatternPixels`. Nothing is downloaded:
