@@ -1,5 +1,6 @@
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
 import { Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { AlertService } from '../services/alert.service';
 import { AuthenticationService } from 'src/app/services/authentication.service';
 import { CustomPageService } from '../generated';
@@ -26,8 +27,10 @@ export class CustomPageAccessGuard {
         return this.returnUnauthorized();
       }
 
-      return this.authenticationService.getCurrentUser().toPromise().then(x => {
-        if (viewableRoleIDs.includes(x.Role.RoleID)) {
+      // The page was opened directly and the user has not arrived yet, so wait for it. (getCurrentUser()
+      // never completes, so a promise made from it never settled and the page stayed blank.)
+      return firstValueFrom(this.authenticationService.currentUserWhenLoaded()).then(x => {
+        if (x?.Role && viewableRoleIDs.includes(x.Role.RoleID)) {
           return true;
         } else {
           return this.returnUnauthorized();

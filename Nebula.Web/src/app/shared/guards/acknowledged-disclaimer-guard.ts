@@ -29,9 +29,14 @@ export class AcknowledgedDisclaimerGuard  {
       }
     }
       
-    return this.authenticationService.getCurrentUser()
+    // The page was opened directly and the user has not arrived yet, so wait for it.
+    return this.authenticationService.currentUserWhenLoaded()
       .pipe(
         map(x => {
+          if (!x) {
+            // No user to ask. The guards before this one decide where the visitor goes.
+            return false;
+          }
           if (x.DisclaimerAcknowledgedDate != null) {
             return true;
           } else {
