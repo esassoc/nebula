@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
@@ -373,6 +374,39 @@ public class MapLayerKitTests
         Assert.IsFalse((layer with { Overview = new MapLayerOverview(4, ["Status"], UpToZoom: 22) }).UsesOverviewAt(16), "Highest-zoom tiles keep every shape; the map magnifies them from there.");
         Assert.IsFalse(TestLayer().UsesOverviewAt(9));
         Assert.ThrowsExactly<InvalidOperationException>(() => new MapLayerRegistry([layer with { Overview = new MapLayerOverview(4, ["NotATileAttribute"], 12) }]));
+    }
+
+    // ---- feature responses ----
+
+    [TestMethod]
+    public void FeatureResponses_MatchTheShapeTheAPIDescriptionGives()
+    {
+        // The API description, and so the generated client, takes the feature endpoints' shape from
+        // MapLayerFeatureCollectionDto, while the endpoints write the GeoJSON with MapLayerGeoJson. Check the two
+        // agree. (The endpoints themselves need a database, which these tests do not have.)
+        var collection = new FeatureCollection
+        {
+            new Feature(Wgs84.ToGeometry(new Envelope(-117.8, -117.7, 33.5, 33.6)), new AttributesTable { { "WatershedID", 2 }, { "WatershedName", "Aliso Creek" } }),
+        };
+
+        var described = JsonSerializer.Deserialize<MapLayerFeatureCollectionDto>(MapLayerGeoJson.Serialize(collection))!;
+
+        Assert.AreEqual("FeatureCollection", described.Type);
+        Assert.HasCount(1, described.Features);
+        var feature = described.Features[0];
+        Assert.AreEqual("Feature", feature.Type);
+        Assert.AreEqual("Polygon", ((JsonElement)feature.Geometry!).GetProperty("type").GetString());
+        Assert.AreEqual(2, ((JsonElement)feature.Properties["WatershedID"]!).GetInt32());
+        Assert.AreEqual("Aliso Creek", ((JsonElement)feature.Properties["WatershedName"]!).GetString());
+    }
+
+    [TestMethod]
+    public void FeatureResponses_WithNothingMatched_StillHaveTheDescribedShape()
+    {
+        var described = JsonSerializer.Deserialize<MapLayerFeatureCollectionDto>(MapLayerGeoJson.Serialize(new FeatureCollection()))!;
+
+        Assert.AreEqual("FeatureCollection", described.Type);
+        Assert.IsEmpty(described.Features);
     }
 
     // ---- geometry parsing ----

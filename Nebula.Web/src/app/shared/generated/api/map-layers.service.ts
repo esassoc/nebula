@@ -18,7 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
-import { IFeature } from '../model/i-feature';
+import { MapLayerFeatureCollectionDto } from '../model/map-layer-feature-collection-dto';
 import { MapLayerFeatureIDsDto } from '../model/map-layer-feature-ids-dto';
 import { MapLayerManifestDto } from '../model/map-layer-manifest-dto';
 import { ProblemDetails } from '../model/problem-details';
@@ -111,9 +111,9 @@ export class MapLayersService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public mapLayersLayerKeyAtGet(layerKey: string, longitude?: number, latitude?: number, observe?: 'body', reportProgress?: boolean): Observable<Array<IFeature>>;
-    public mapLayersLayerKeyAtGet(layerKey: string, longitude?: number, latitude?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Array<IFeature>>>;
-    public mapLayersLayerKeyAtGet(layerKey: string, longitude?: number, latitude?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Array<IFeature>>>;
+    public mapLayersLayerKeyAtGet(layerKey: string, longitude?: number, latitude?: number, observe?: 'body', reportProgress?: boolean): Observable<MapLayerFeatureCollectionDto>;
+    public mapLayersLayerKeyAtGet(layerKey: string, longitude?: number, latitude?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MapLayerFeatureCollectionDto>>;
+    public mapLayersLayerKeyAtGet(layerKey: string, longitude?: number, latitude?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MapLayerFeatureCollectionDto>>;
     public mapLayersLayerKeyAtGet(layerKey: string, longitude?: number, latitude?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (layerKey === null || layerKey === undefined) {
@@ -134,9 +134,7 @@ export class MapLayersService {
 
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
-            'text/plain',
             'application/json',
-            'text/json',
         ];
         const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
         if (httpHeaderAcceptSelected != undefined) {
@@ -147,7 +145,7 @@ export class MapLayersService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.get<Array<IFeature>>(`${this.basePath}/map-layers/${encodeURIComponent(String(layerKey))}/at`,
+        return this.httpClient.get<MapLayerFeatureCollectionDto>(`${this.basePath}/map-layers/${encodeURIComponent(String(layerKey))}/at`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
@@ -166,9 +164,9 @@ export class MapLayersService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public mapLayersLayerKeyFeaturesGet(layerKey: string, ids?: string, observe?: 'body', reportProgress?: boolean): Observable<Array<IFeature>>;
-    public mapLayersLayerKeyFeaturesGet(layerKey: string, ids?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Array<IFeature>>>;
-    public mapLayersLayerKeyFeaturesGet(layerKey: string, ids?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Array<IFeature>>>;
+    public mapLayersLayerKeyFeaturesGet(layerKey: string, ids?: string, observe?: 'body', reportProgress?: boolean): Observable<MapLayerFeatureCollectionDto>;
+    public mapLayersLayerKeyFeaturesGet(layerKey: string, ids?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MapLayerFeatureCollectionDto>>;
+    public mapLayersLayerKeyFeaturesGet(layerKey: string, ids?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MapLayerFeatureCollectionDto>>;
     public mapLayersLayerKeyFeaturesGet(layerKey: string, ids?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (layerKey === null || layerKey === undefined) {
@@ -185,9 +183,7 @@ export class MapLayersService {
 
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
-            'text/plain',
             'application/json',
-            'text/json',
         ];
         const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
         if (httpHeaderAcceptSelected != undefined) {
@@ -198,7 +194,7 @@ export class MapLayersService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.get<Array<IFeature>>(`${this.basePath}/map-layers/${encodeURIComponent(String(layerKey))}/features`,
+        return this.httpClient.get<MapLayerFeatureCollectionDto>(`${this.basePath}/map-layers/${encodeURIComponent(String(layerKey))}/features`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
@@ -217,9 +213,9 @@ export class MapLayersService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public mapLayersLayerKeyFeaturesPost(layerKey: string, mapLayerFeatureIDsDto?: MapLayerFeatureIDsDto, observe?: 'body', reportProgress?: boolean): Observable<Array<IFeature>>;
-    public mapLayersLayerKeyFeaturesPost(layerKey: string, mapLayerFeatureIDsDto?: MapLayerFeatureIDsDto, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Array<IFeature>>>;
-    public mapLayersLayerKeyFeaturesPost(layerKey: string, mapLayerFeatureIDsDto?: MapLayerFeatureIDsDto, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Array<IFeature>>>;
+    public mapLayersLayerKeyFeaturesPost(layerKey: string, mapLayerFeatureIDsDto?: MapLayerFeatureIDsDto, observe?: 'body', reportProgress?: boolean): Observable<MapLayerFeatureCollectionDto>;
+    public mapLayersLayerKeyFeaturesPost(layerKey: string, mapLayerFeatureIDsDto?: MapLayerFeatureIDsDto, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MapLayerFeatureCollectionDto>>;
+    public mapLayersLayerKeyFeaturesPost(layerKey: string, mapLayerFeatureIDsDto?: MapLayerFeatureIDsDto, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MapLayerFeatureCollectionDto>>;
     public mapLayersLayerKeyFeaturesPost(layerKey: string, mapLayerFeatureIDsDto?: MapLayerFeatureIDsDto, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (layerKey === null || layerKey === undefined) {
@@ -231,9 +227,7 @@ export class MapLayersService {
 
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
-            'text/plain',
             'application/json',
-            'text/json',
         ];
         const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
         if (httpHeaderAcceptSelected != undefined) {
@@ -251,7 +245,7 @@ export class MapLayersService {
             headers = headers.set('Content-Type', httpContentTypeSelected);
         }
 
-        return this.httpClient.post<Array<IFeature>>(`${this.basePath}/map-layers/${encodeURIComponent(String(layerKey))}/features`,
+        return this.httpClient.post<MapLayerFeatureCollectionDto>(`${this.basePath}/map-layers/${encodeURIComponent(String(layerKey))}/features`,
             mapLayerFeatureIDsDto,
             {
                 withCredentials: this.configuration.withCredentials,
@@ -270,9 +264,9 @@ export class MapLayersService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public mapLayersLayerKeyInGet(layerKey: string, bbox?: string, observe?: 'body', reportProgress?: boolean): Observable<Array<IFeature>>;
-    public mapLayersLayerKeyInGet(layerKey: string, bbox?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Array<IFeature>>>;
-    public mapLayersLayerKeyInGet(layerKey: string, bbox?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Array<IFeature>>>;
+    public mapLayersLayerKeyInGet(layerKey: string, bbox?: string, observe?: 'body', reportProgress?: boolean): Observable<MapLayerFeatureCollectionDto>;
+    public mapLayersLayerKeyInGet(layerKey: string, bbox?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MapLayerFeatureCollectionDto>>;
+    public mapLayersLayerKeyInGet(layerKey: string, bbox?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MapLayerFeatureCollectionDto>>;
     public mapLayersLayerKeyInGet(layerKey: string, bbox?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (layerKey === null || layerKey === undefined) {
@@ -289,9 +283,7 @@ export class MapLayersService {
 
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
-            'text/plain',
             'application/json',
-            'text/json',
         ];
         const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
         if (httpHeaderAcceptSelected != undefined) {
@@ -302,7 +294,7 @@ export class MapLayersService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.get<Array<IFeature>>(`${this.basePath}/map-layers/${encodeURIComponent(String(layerKey))}/in`,
+        return this.httpClient.get<MapLayerFeatureCollectionDto>(`${this.basePath}/map-layers/${encodeURIComponent(String(layerKey))}/in`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,

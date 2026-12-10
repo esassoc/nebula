@@ -9,10 +9,11 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { Envelope } from '././envelope';
 
-export class ElevationModel { 
-    Extent?: Envelope;
+export class MapLayerFeatureDto { 
+    type: string;
+    geometry?: any;
+    properties: { [key: string]: any; };
     constructor(obj?: any) {
         Object.assign(this, obj);
     }
