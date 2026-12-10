@@ -9,14 +9,11 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { Geometry } from '././geometry';
-import { Envelope } from '././envelope';
-import { IAttributesTable } from '././i-attributes-table';
+import { MapLayerFeatureDto } from '././map-layer-feature-dto';
 
-export class IFeature { 
-    Geometry?: Geometry;
-    BoundingBox?: Envelope;
-    Attributes?: IAttributesTable;
+export class MapLayerFeatureCollectionDto { 
+    type: string;
+    features: Array<MapLayerFeatureDto>;
     constructor(obj?: any) {
         Object.assign(this, obj);
     }
