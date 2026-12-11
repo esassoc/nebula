@@ -9,17 +9,9 @@ global:
     auth0Audience: ""
     auth0Domain: ""
     auth0ClientId: ""
-  # What the apps advertise (SPA API URL, WEB_URL). The pipeline sets these from
-  # the old names or the AGC names depending on the onAgc toggle.
+  # Set by the pipeline from the definition's domainWeb / domainApi. The
+  # HTTPRoutes listen on these names and the apps advertise them.
   domains:
-    api: "internalapi-nebula.aks-qa.sitkatech.com"
-    web: "nebula.aks-qa.sitkatech.com"
-  # Where the AGIC Ingresses listen, pinned to today's names until deploy two.
-  domainsLegacy:
-    api: "internalapi-nebula.aks-qa.sitkatech.com"
-    web: "nebula.aks-qa.sitkatech.com"
-  # Where the HTTPRoutes on apps-gateway listen (AGC).
-  domainsAgc:
     api: "internalapi-nebula.aks-qa.sitkatech.com"
     web: "nebula.aks-qa.sitkatech.com"
   # The user-assigned managed identity the API ServiceAccount federates to.
@@ -62,19 +54,8 @@ api:
   service:
     type: ClusterIP
     port: 80
-  ingress:
-    enabled: true
-    className: "azure-application-gateway"
-    annotations:
-      cert-manager.io/cluster-issuer: letsencrypt
-      acme.cert-manager.io/http01-edit-in-place: "true"
-      appgw.ingress.kubernetes.io/ssl-redirect: "true"
-      appgw.ingress.kubernetes.io/request-timeout: "300"
-      cert-manager.io/issue-temporary-certificate: "true"
-      appgw.ingress.kubernetes.io/connection-draining: "true"
-      appgw.ingress.kubernetes.io/connection-draining-timeout: "30"
   # HTTPRoute on apps-gateway (in-cluster Envoy behind AGC). Hostname from
-  # global.domainsAgc.api. 300s matches the Ingress request-timeout.
+  # global.domains.api. 300s request timeout.
   httproute:
     enabled: true
     gateway:
@@ -126,19 +107,8 @@ web:
   service:
     type: ClusterIP
     port: 80
-  ingress:
-    enabled: true
-    className: "azure-application-gateway"
-    annotations:
-      cert-manager.io/cluster-issuer: letsencrypt
-      acme.cert-manager.io/http01-edit-in-place: "true"
-      appgw.ingress.kubernetes.io/ssl-redirect: "true"
-      appgw.ingress.kubernetes.io/request-timeout: "300"
-      cert-manager.io/issue-temporary-certificate: "true"
-      appgw.ingress.kubernetes.io/connection-draining: "true"
-      appgw.ingress.kubernetes.io/connection-draining-timeout: "30"
   # HTTPRoute on apps-gateway (in-cluster Envoy behind AGC). Hostname from
-  # global.domainsAgc.web. 300s matches the Ingress request-timeout.
+  # global.domains.web. 300s request timeout.
   httproute:
     enabled: true
     gateway:
