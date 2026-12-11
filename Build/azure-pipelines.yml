@@ -17,11 +17,15 @@ variables:
   databaseName: 'NebulaDB'
   databaseEdition: 'Standard'
   databaseTier: 'ElasticPool'
-  sqlGeoserverUsername: 'NebulaGeo'
 
   # domainApi: 'api-nebula.esa-$(Environment).sitkatech.com' # this is now in a pipeline variable
   # domainWeb: 'nebula.esa-$(Environment).sitkatech.com' # this is now in a pipeline variable
-  # domainGeoserver: 'geoserver-nebula.esa-$(Environment).sitkatech.com' # this is now in a pipeline variable
+
+  # AGC names for QA, in the platform zone (compass deploying-to-agc/nebula.md).
+  # Used only when Environment is qa; prod keeps its smartwatershednetwork.org
+  # names. See Build/agc-hostnames.yml.
+  domainWebAgcQa: 'nebula.$(Environment).esassoc.dev'
+  domainApiAgcQa: 'api-nebula.$(Environment).esassoc.dev'
 
 
 resources:
@@ -163,8 +167,10 @@ stages:
         KeyVaultName: '$(spokeKeyVaultName)'
         SecretsFilter: '*'
         RunAsPreJob: true
-    
-    - template: azure-pipelines/templates/terraform/terraform.yml@BuildTemplates 
+
+    - template: agc-hostnames.yml
+
+    - template: azure-pipelines/templates/terraform/terraform.yml@BuildTemplates
       parameters: 
         ServiceConnectionName: "$(azureSubscription)"
         TfStateStorageAccountName: "$(tfStateStorageAccountName)"
@@ -185,16 +191,14 @@ stages:
           -var "aspNetEnvironment=$(aspNetEnvironment)"
           -var "datadogApiKey=$(kv-datadogApiKey)"
           -var "datadogAppKey=$(kv-datadogAppKey)"
-          -var "domainApi=$(domainApi)"
-          -var "domainWeb=$(domainWeb)"
+          -var "domainApi=$(helmDomainApi)"
+          -var "domainWeb=$(helmDomainWeb)"
           -var "environment=$(Environment)"
-          -var "domainGeoserver=$(domainGeoserver)"
           -var "databaseName=$(databaseName)"
           -var "databaseEdition=$(databaseEdition)"
           -var "databaseTier=$(databaseTier)"
           -var "azureClusterResourceGroup=$(kv-azureClusterResourceGroup)"
           -var "databaseResourceGroup=$(kv-databaseResourceGroup)"
-          -var "sqlGeoserverUsername=$(sqlGeoserverUsername)"
           -var "team=$(team)"
           -var "projectNumber=$(projectNumber)"
           -var "elasticPoolName=$(kv-elasticPoolName)"
@@ -213,12 +217,6 @@ stages:
       inputs:
         artifactName: ChartArtifacts
         pathtoPublish: $(Build.ArtifactStagingDirectory)
-      condition: and(succeeded(), eq(variables['deploy'], 'true'))
-
-    - task: PublishBuildArtifacts@1
-      inputs:
-        artifactName: GeoServerArtifacts
-        pathtoPublish: 'Nebula.GeoServer/data_dir'
       condition: and(succeeded(), eq(variables['deploy'], 'true'))
 
 
@@ -261,11 +259,7 @@ stages:
               TerraformCommand: apply
           
           - bash: |
-              echo "##vso[task.setvariable variable=STORAGE_ACCOUNT_SAS_KEY;isOutput=true;issecret=true]$(TF_OUT_STORAGE_ACCOUNT_SAS_KEY)"
-              echo "##vso[task.setvariable variable=APPLICATION_STORAGE_ACCOUNT_KEY;isOutput=true;issecret=true]$(TF_OUT_APPLICATION_STORAGE_ACCOUNT_KEY)"
               echo "##vso[task.setvariable variable=INSTRUMENTATION_KEY;isOutput=true]$(TF_OUT_INSTRUMENTATION_KEY)"
-              echo "##vso[task.setvariable variable=SQL_GEOSERVER_PASSWORD;isOutput=true;issecret=true]$(TF_OUT_SQL_GEOSERVER_PASSWORD)"
-              echo "##vso[task.setvariable variable=GEOSERVER_ADMIN_PASSWORD;isOutput=true;issecret=true]$(TF_OUT_GEOSERVER_ADMIN_PASSWORD)"
               echo "##vso[task.setvariable variable=DATABASE_ID;isOutput=true;issecret=true]$(TF_OUT_DATABASE_ID)"
               echo "##vso[task.setvariable variable=WORKLOAD_IDENTITY_CLIENT_ID;isOutput=true]$(TF_OUT_WORKLOAD_IDENTITY_CLIENT_ID)"
               echo "##vso[task.setvariable variable=WORKLOAD_IDENTITY_TENANT_ID;isOutput=true]$(TF_OUT_WORKLOAD_IDENTITY_TENANT_ID)"
@@ -285,7 +279,6 @@ stages:
     pool:
       vmImage: 'windows-latest'
     variables: 
-      SQL_GEOSERVER_PASSWORD: $[ stageDependencies.DeployTerraform.Terraform.outputs['Terraform.Bash.SQL_GEOSERVER_PASSWORD'] ]
       DATABASE_ID: $[ stageDependencies.DeployTerraform.Terraform.outputs['Terraform.Bash.DATABASE_ID'] ]
     # creates an environment if it doesn't exist
     environment: $(Environment)
@@ -328,21 +321,9 @@ stages:
               projectResourceGroupName: '$(resourceGroupName)'
               databaseID: '$(DATABASE_ID)'
 
-          # NOTE: the API's legacy NebulaWeb SQL login is intentionally absent.
-          # The API connects as the workload identity
-          # (Authentication=Active Directory Default); the db-aad-user step
-          # below is what provisions its DB user. The remaining db-user.yml
-          # step is GeoServer's, which stays on SQL auth.
-          - template: azure-pipelines/templates/database/db-user.yml@BuildTemplates
-            parameters:
-              subscription: '$(azureSubscription)'
-              serverName: '$(kv-dbServerName).database.windows.net'
-              databaseName: '$(databaseName)'
-              sqlAdministratorUsername: '$(kv-sqlAdministratorUsername)'
-              sqlAdministratorPassword: '$(kv-sqlAdministratorPassword)'
-              desiredSqlUsername: '$(sqlGeoserverUsername)'
-              desiredSqlPassword: '$(SQL_GEOSERVER_PASSWORD)'
-              roles: 'db_datareader'
+          # NOTE: no SQL login is created here. The API connects as the
+          # workload identity (Authentication=Active Directory Default); the
+          # db-aad-user steps below provision its database users.
 
           # Entra-based DB user for the API's managed identity (CREATE USER ...
           # FROM EXTERNAL PROVIDER), granted after every DacPac deploy.
@@ -353,7 +334,6 @@ stages:
           # managed identity is its resource name. $(Environment) is already
           # lowercase, matching nebula.tf; never lower() a runtime var at
           # compile time.
-          # The legacy SQL login step above is retained during the transition.
           - template: azure-pipelines/templates/database/db-aad-user.yml@BuildTemplates
             parameters:
               subscription: '$(azureSubscription)'
@@ -366,6 +346,18 @@ stages:
               # permission-management or impersonation rights an app identity
               # should not have. Ported from the zybach/Shasta standard.
               roles: 'db_datareader,db_datawriter,db_ddladmin,db_executor'
+
+          # Database user for the read-only map-layer identity (nebula.tf ->
+          # azurerm_user_assigned_identity.maplayer). Its only role is
+          # MapLayerReader, which the DacPac deployed above defines. The
+          # anonymous map-layer endpoints in nebula-api read as this user.
+          - template: azure-pipelines/templates/database/db-aad-user.yml@BuildTemplates
+            parameters:
+              subscription: '$(azureSubscription)'
+              serverName: '$(kv-dbServerName).database.windows.net'
+              databaseName: '$(databaseName)'
+              aadPrincipalName: 'nebula-$(Environment)-maplayer-identity'
+              roles: 'MapLayerReader'
 
           # Human access via the H2O Entra groups, granted as contained DB
           # users. Kept in-repo rather than using the shared template because
@@ -485,50 +477,14 @@ stages:
                     Invoke-Sqlcmd -ServerInstance $server -Database $db -AccessToken $token -Query $sql -ConnectionTimeout 60 -ErrorAction Stop
                 }
 
-- stage: DeployGeoServer
-  displayName: Deploy GeoServer
-  dependsOn: DeployTerraform
-  condition: |
-    and
-    (
-      in(dependencies.DeployTerraform.result, 'Succeeded', 'SucceededWithIssues'),
-      eq(variables['deploy'], 'true')
-    )
-  jobs:  
-  - deployment: GeoServer
-    pool:
-      vmImage: 'windows-latest'
-    variables: 
-      STORAGE_ACCOUNT_SAS_KEY: $[ stageDependencies.DeployTerraform.Terraform.outputs['Terraform.Bash.STORAGE_ACCOUNT_SAS_KEY'] ]
-    # creates an environment if it doesn't exist
-    environment: $(Environment)
-    strategy:
-      # default deployment strategy, more coming...
-      runOnce:
-        deploy:
-          steps:        
-          - download: current
-            artifact: GeoServerArtifacts
-
-          - task: AzureCLI@2
-            inputs:
-              azureSubscription: '$(azureSubscription)'
-              scriptType: 'ps'
-              scriptLocation: 'inlineScript'
-              inlineScript: |
-                azcopy copy "$(Pipeline.Workspace)\GeoServerArtifacts\*" "https://$(storageAccountName).file.core.windows.net/geoserver/data_dir/$(STORAGE_ACCOUNT_SAS_KEY)" --from-to=LocalFile --recursive
-
-
 - stage: DeployHelm
   displayName: Deploy Helm
   dependsOn: 
-  - DeployGeoServer
   - DeployDB
   - DeployTerraform
   condition: |
     and
     (
-      in(dependencies.DeployGeoServer.result, 'Succeeded', 'SucceededWithIssues'),
       in(dependencies.DeployDB.result, 'Succeeded', 'SucceededWithIssues'),
       in(dependencies.DeployTerraform.result, 'Succeeded', 'SucceededWithIssues'),
       eq(variables['deploy'], 'true')
@@ -538,12 +494,9 @@ stages:
     pool:
       vmImage: 'ubuntu-latest'
     variables: 
-      APPLICATION_STORAGE_ACCOUNT_KEY: $[ stageDependencies.DeployTerraform.Terraform.outputs['Terraform.Bash.APPLICATION_STORAGE_ACCOUNT_KEY'] ]
       INSTRUMENTATION_KEY: $[ stageDependencies.DeployTerraform.Terraform.outputs['Terraform.Bash.INSTRUMENTATION_KEY'] ]
       WORKLOAD_IDENTITY_CLIENT_ID: $[ stageDependencies.DeployTerraform.Terraform.outputs['Terraform.Bash.WORKLOAD_IDENTITY_CLIENT_ID'] ]
       WORKLOAD_IDENTITY_TENANT_ID: $[ stageDependencies.DeployTerraform.Terraform.outputs['Terraform.Bash.WORKLOAD_IDENTITY_TENANT_ID'] ]
-      SQL_GEOSERVER_PASSWORD: $[ stageDependencies.DeployTerraform.Terraform.outputs['Terraform.Bash.SQL_GEOSERVER_PASSWORD'] ]
-      GEOSERVER_ADMIN_PASSWORD: $[ stageDependencies.DeployTerraform.Terraform.outputs['Terraform.Bash.GEOSERVER_ADMIN_PASSWORD'] ]
     # creates an environment if it doesn't exist
     environment: $(Environment)
     strategy:
@@ -608,11 +561,19 @@ stages:
           - download: current
             artifact: ChartArtifacts
                         
+          # HelmInstaller@0 reads helmVersion only when checkLatestHelmVersion is false, and that defaults
+          # to true, so the old `helmVersion: 3.8.0` was overridden and every deploy installed the latest
+          # Helm, looked up on GitHub's API. When that lookup is refused (403) the task falls back to
+          # v3.1.2, which has no `--create-namespace`, and `helm upgrade` fails. Pin both versions and
+          # skip both lookups.
           - task: HelmInstaller@0
-            displayName: 'Install Helm 3.8.0'
+            displayName: 'Install Helm 4.3.3 and kubectl 1.31.0'
             inputs:
-              helmVersion: 3.8.0
+              helmVersion: 4.3.3
+              checkLatestHelmVersion: false
               installKubectl: true
+              kubectlVersion: 1.31.0
+              checkLatestKubectl: false
 
           - task: Kubernetes@1
             displayName: 'kubectl login'
@@ -622,6 +583,8 @@ stages:
               azureResourceGroup: '$(kv-azureClusterResourceGroup)'
               kubernetesCluster: '$(kv-kubernetesCluster)'
               command: login
+
+          - template: agc-hostnames.yml
 
           - task: HelmDeploy@0
             displayName: 'helm dependency update'
@@ -649,23 +612,19 @@ stages:
               # The API's secret --sets are gone: it reads them from the env Key
               # Vault at startup via workload identity, so Helm carries only the
               # vault name and the (non-secret) identity ids.
-              # The GeoServer entries stay -- its JDBC store and Azure File mount
-              # have no Entra path, so those secrets still pass through Helm.
               overrideValues: |
-                global.domains.api="$(domainApi)"
-                global.domains.web="$(domainWeb)"
-                global.domains.geoserver="$(domainGeoserver)"
+                global.domains.api="$(helmDomainApi)"
+                global.domains.web="$(helmDomainWeb)"
+                global.domainsLegacy.api="$(domainApi)"
+                global.domainsLegacy.web="$(domainWeb)"
+                global.domainsAgc.api="$(helmDomainApiAgc)"
+                global.domainsAgc.web="$(helmDomainWebAgc)"
+                api.ingress.enabled=$(helmIngressEnabled)
+                web.ingress.enabled=$(helmIngressEnabled)
                 global.env.name="$(Environment)"
                 global.env.keyVaultName="$(keyVaultName)"
                 global.workloadIdentity.clientId="$(WORKLOAD_IDENTITY_CLIENT_ID)"
                 global.workloadIdentity.tenantId="$(WORKLOAD_IDENTITY_TENANT_ID)"
-                global.secrets.geoserverSqlServerPassword="$(SQL_GEOSERVER_PASSWORD)"
-                global.secrets.geoserverAdminPassword="$(GEOSERVER_ADMIN_PASSWORD)"
-                global.secrets.applicationStorageAccountName="$(storageAccountName)"
-                global.secrets.applicationStorageAccountKey="$(APPLICATION_STORAGE_ACCOUNT_KEY)"
-                global.env.dbServer=$(kv-dbServerName).database.windows.net
-                global.env.databaseName=$(databaseName)
-                global.env.sqlGeoserverUsername=$(sqlGeoserverUsername)
                 global.env.auth0Authority="$(auth0Authority)"
                 global.env.auth0Audience="$(auth0Audience)"
                 global.env.auth0Domain="$(auth0Domain)"
@@ -674,5 +633,4 @@ stages:
                 web.image.tag="$(Build.BuildNumber)-$(environment)"
                 api.image.repository="$(kv-containerRegistry)/nebula/api"
                 web.image.repository="$(kv-containerRegistry)/nebula/web"
-                geoserver.image.repository="$(kv-containerRegistry)/kartoza/geoserver"
               force: false

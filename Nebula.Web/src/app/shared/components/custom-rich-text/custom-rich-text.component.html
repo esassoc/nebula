@@ -39,13 +39,7 @@
     }
     @if (isEditing()) {
       <div>
-        <editor
-          #tinyMceEditor
-          licenseKey="gpl"
-          [init]="tinyMceEditor | tinyMceConfig"
-          [(ngModel)]="editedContent"
-          >
-        </editor>
+        <esa-rich-text-editor ariaLabel="Content" [(ngModel)]="editedContent"></esa-rich-text-editor>
         <button
           type="button"
           class="btn btn-primary mt-1 me-1"

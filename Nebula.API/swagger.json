@@ -655,6 +655,349 @@
         }
       }
     },
+    "/map-layers": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerManifestDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerManifestDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerManifestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/tiles/{z}/{x}/{y}.pbf": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.mapbox-vector-tile": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/features": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerFeatureCollectionDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapLayerFeatureIDsDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapLayerFeatureIDsDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapLayerFeatureIDsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerFeatureCollectionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/at": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "latitude",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerFeatureCollectionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/in": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bbox",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLayerFeatureCollectionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-layers/{layerKey}/pmtiles": {
+      "get": {
+        "tags": [
+          "MapLayers"
+        ],
+        "parameters": [
+          {
+            "name": "layerKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.pmtiles": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Partial Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/menuItems": {
       "get": {
         "tags": [
@@ -1374,6 +1717,122 @@
         },
         "additionalProperties": false
       },
+      "MapLayerFeatureCollectionDto": {
+        "required": [
+          "features",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapLayerFeatureDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "MapLayerFeatureDto": {
+        "required": [
+          "properties",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "geometry": { },
+          "properties": {
+            "type": "object",
+            "additionalProperties": { }
+          }
+        },
+        "additionalProperties": false
+      },
+      "MapLayerFeatureIDsDto": {
+        "type": "object",
+        "properties": {
+          "IDs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MapLayerKey": {
+        "enum": [
+          "Watersheds",
+          "Streams"
+        ],
+        "type": "string"
+      },
+      "MapLayerManifestDto": {
+        "type": "object",
+        "properties": {
+          "Layers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapLayerManifestItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MapLayerManifestItemDto": {
+        "type": "object",
+        "properties": {
+          "Key": {
+            "$ref": "#/components/schemas/MapLayerKey"
+          },
+          "SourceLayer": {
+            "type": "string",
+            "nullable": true
+          },
+          "Refresh": {
+            "$ref": "#/components/schemas/RefreshPattern"
+          },
+          "Serving": {
+            "$ref": "#/components/schemas/ServingMode"
+          },
+          "Version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "MinZoom": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "MaxZoom": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "IDAttribute": {
+            "type": "string",
+            "nullable": true
+          },
+          "TilesUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "PmtilesUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "MenuItemDto": {
         "type": "object",
         "properties": {
@@ -1391,6 +1850,41 @@
           }
         },
         "additionalProperties": false
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": { }
+      },
+      "RefreshPattern": {
+        "enum": [
+          "Static",
+          "Batch",
+          "Live"
+        ],
+        "type": "string"
       },
       "RoleDto": {
         "type": "object",
@@ -1417,6 +1911,13 @@
           }
         },
         "additionalProperties": false
+      },
+      "ServingMode": {
+        "enum": [
+          "Tiles",
+          "Pmtiles"
+        ],
+        "type": "string"
       },
       "SystemInfoDto": {
         "type": "object",
@@ -1646,6 +2147,9 @@
     },
     {
       "name": "FieldDefinition"
+    },
+    {
+      "name": "MapLayers"
     },
     {
       "name": "MenuItem"

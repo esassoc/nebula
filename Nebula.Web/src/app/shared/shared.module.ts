@@ -5,7 +5,6 @@ import { NotFoundComponent } from './pages';
 import { HeaderNavComponent } from './components';
 import { SubscriptionInsufficientComponent } from './pages/subscription-insufficient/subscription-insufficient.component';
 import { RouterModule } from '@angular/router';
-import { WatershedDetailPopupComponent } from './components/watershed-detail-popup/watershed-detail-popup.component';
 import { LinkRendererComponent } from './components/ag-grid/link-renderer/link-renderer.component';
 import { FontAwesomeIconLinkRendererComponent } from './components/ag-grid/fontawesome-icon-link-renderer/fontawesome-icon-link-renderer.component';
 import { WatershedMapComponent } from './components/watershed-map/watershed-map.component';
@@ -24,8 +23,14 @@ import { LinkToAnalysisComponent } from './components/link-to-analysis/link-to-a
 import { CustomDropdownFilterComponent } from './components/custom-dropdown-filter/custom-dropdown-filter.component';
 import { CsvDownloadButtonComponent } from './components/csv-download-button/csv-download-button.component';
 import { ClearGridFiltersButtonComponent } from './components/clear-grid-filters-button/clear-grid-filters-button.component';
-import { EditorModule, TINYMCE_SCRIPT_SRC } from '@tinymce/tinymce-angular';
-import { TinyMceConfigPipe } from './pipes/tiny-mce-config.pipe';
+import { RichTextEditorComponent } from './components/rich-text-editor/rich-text-editor.component';
+import { NebulaMaplibreMapComponent } from './components/map/nebula-maplibre-map/nebula-maplibre-map.component';
+import { MapLayerComponent } from './components/map/map-layer/map-layer.component';
+import { MapLayerFeaturesComponent } from './components/map/map-layer-features/map-layer-features.component';
+import { MapLayerPanelComponent } from './components/map/map-layer-panel/map-layer-panel.component';
+import { MapGeojsonLayerComponent } from './components/map/map-geojson-layer/map-geojson-layer.component';
+import { MapPointClusterLayerComponent } from './components/map/map-point-cluster-layer/map-point-cluster-layer.component';
+import { MapRasterLayerComponent } from './components/map/map-raster-layer/map-raster-layer.component';
 
 @NgModule({
   declarations: [
@@ -34,7 +39,6 @@ import { TinyMceConfigPipe } from './pipes/tiny-mce-config.pipe';
     NotFoundComponent,
     SubscriptionInsufficientComponent,
     WatershedMapComponent,
-    WatershedDetailPopupComponent,
     LinkRendererComponent,
     FontAwesomeIconLinkRendererComponent,
     MultiLinkRendererComponent,
@@ -47,8 +51,7 @@ import { TinyMceConfigPipe } from './pipes/tiny-mce-config.pipe';
     LinkToAnalysisComponent,
     CustomDropdownFilterComponent,
     CsvDownloadButtonComponent,
-    ClearGridFiltersButtonComponent,
-    TinyMceConfigPipe
+    ClearGridFiltersButtonComponent
   ],
   exports: [
     AlertDisplayComponent,
@@ -66,18 +69,22 @@ import { TinyMceConfigPipe } from './pipes/tiny-mce-config.pipe';
     LinkToAnalysisComponent,
     CsvDownloadButtonComponent,
     ClearGridFiltersButtonComponent,
-    EditorModule,
-    TinyMceConfigPipe
+    RichTextEditorComponent
   ], imports: [CommonModule,
     FormsModule,
     ReactiveFormsModule,
     RouterModule,
     SelectDropDownModule,
-    EditorModule,
+    RichTextEditorComponent,
     NgbModule,
-    NgSelectModule], providers: [
-      { provide: TINYMCE_SCRIPT_SRC, useValue: 'assets/tinymce/tinymce.min.js' },
-    ]
+    NgSelectModule,
+    NebulaMaplibreMapComponent,
+    MapLayerComponent,
+    MapLayerFeaturesComponent,
+    MapLayerPanelComponent,
+    MapGeojsonLayerComponent,
+    MapPointClusterLayerComponent,
+    MapRasterLayerComponent], providers: []
 })
 export class SharedModule {
   static forRoot(): ModuleWithProviders<SharedModule> {

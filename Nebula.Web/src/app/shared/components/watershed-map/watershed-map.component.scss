@@ -1,10 +1,4 @@
-.location-card {
+:host {
+    display: block;
     width: 100%;
-    z-index: 99;
-}
-
-@media print {
-    .leaflet-control-container {
-        display: none !important;
-    }
 }

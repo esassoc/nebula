@@ -34,7 +34,6 @@ export class PairedRegressionAnalysisComponent implements OnInit {
   @ViewChild('selectedDataCardRef') selectedDataCardRef: ElementRef;
   @ViewChild('stationSelect') stationSelect : StationSelectCardComponent;
 
-  public mapID: string = 'PairedRegressionAnalysisStationSelectMap';
 
   public richTextTypeID = CustomRichTextTypeEnum.PairedRegressionAnalysis;
 

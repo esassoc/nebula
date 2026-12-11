@@ -9,6 +9,13 @@ metadata:
     {{- include "web.labels" . | nindent 4 }}
 spec:
   revisionHistoryLimit: 1 # Default to 10 if not specified
+  # One replica: surge a new pod before the old one goes, so a roll never drops
+  # to zero ready endpoints behind apps-gateway.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
@@ -71,7 +78,7 @@ spec:
           lifecycle:
             preStop:
               exec:
-                command: ["sleep","120"]
+                command: ["sleep","5"]
           envFrom:
           - configMapRef:
               name: {{ include "web.fullname" . }}-{{ .Values.global.env.name }}-configmap
@@ -81,7 +88,7 @@ spec:
           #   readOnly: true
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-      terminationGracePeriodSeconds: 131
+      terminationGracePeriodSeconds: 45
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

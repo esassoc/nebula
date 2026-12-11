@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Humanizer.Bytes;
+using Humanizer;
 using Nebula.Tests.Models;
 
 namespace Nebula.Tests.Helpers

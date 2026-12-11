@@ -83,7 +83,12 @@ namespace Nebula.Web
             });
 
             app.UseDefaultFiles();
-            app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = SetSpaCacheHeaders });
+            // The static file middleware answers 404 for an extension it has no content type for. This is
+            // the one the app ships that it has none for; a new kind of asset needs a line here.
+            var contentTypeProvider = new FileExtensionContentTypeProvider();
+            // The map's label glyphs (assets/glyphs/{font}/{range}.pbf). Without this the map draws no labels.
+            contentTypeProvider.Mappings[".pbf"] = "application/x-protobuf";
+            app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypeProvider, OnPrepareResponse = SetSpaCacheHeaders });
         }
 
         // Hashed Angular bundles can be cached forever because their URLs change every build.
@@ -123,7 +128,6 @@ namespace Nebula.Web
             Staging = bool.Parse(configuration["Staging"]);
             Dev = bool.Parse(configuration["Dev"]);
             MainAppApiUrl = configuration["MainAppApiUrl"];
-            GeoserverMapServiceUrl = configuration["GeoserverMapServiceUrl"];
             Auth0Configuration = new Auth0ConfigurationDto(configuration);
             LyraBaseURL = configuration["LyraBaseURL"];
         }
@@ -136,8 +140,6 @@ namespace Nebula.Web
         public bool Dev { get; set; }
         [JsonPropertyName("mainAppApiUrl")]
         public string MainAppApiUrl { get; set; }
-        [JsonPropertyName("geoserverMapServiceUrl")]
-        public string GeoserverMapServiceUrl { get; set; }
         [JsonPropertyName("auth0Configuration")]
         public Auth0ConfigurationDto Auth0Configuration { get; set; }
         [JsonPropertyName("lyraBaseURL")]

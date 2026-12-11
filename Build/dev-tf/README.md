@@ -21,7 +21,7 @@ the root `nebula.tf`, with its own tfstate key.
   (wave-runup's equivalent stack does create one, because its app does.)
 - **No user-assigned identity.** The devcontainer authenticates as the
   developer via `az login`, so there is no workload for an identity to run as.
-- **No `DB-CONNECTION-STRING`.** The devcontainer runs its own SQL Server; the
+- **No `DatabaseConnectionString`.** The devcontainer runs its own SQL Server; the
   connection string comes from `appsecrets.json` through `SECRET_PATH`. Only
   deployed environments read the DB connection string from a vault.
 
@@ -30,8 +30,8 @@ the root `nebula.tf`, with its own tfstate key.
 `Nebula.API/Program.cs` calls `AddAzureKeyVault` only when `KeyVaultName` is
 set. `NebulaKeyVaultSecretManager` then maps vault names onto config keys:
 `--` becomes `:` (nesting) and a remaining `-` becomes `_`. So a vault secret
-named `DB-CONNECTION-STRING` would land on `DB_CONNECTION_STRING`.
-`SendGridApiKey` maps 1:1.
+named `WEB-URL` would land on `WEB_URL`. A name with no dash maps 1:1:
+`SendGridApiKey`, and `DatabaseConnectionString` in the deployed environments.
 
 Vault secret names may contain only letters, digits and dashes — no
 underscores. That restriction is the whole reason the mapping exists.

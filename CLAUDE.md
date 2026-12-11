@@ -1,20 +1,20 @@
 # Nebula - Smart Watershed Network Platform
 
 ## Project Overview
-A water resources management platform built with an ASP.NET Core 8 API backend and Angular 20 frontend. Provides watershed data visualization, time-series analysis, paired regression analysis, and diversion scenario tools. Deployed to Azure Kubernetes Service (AKS) with Helm, using Azure SQL Database and GeoServer for spatial data.
+A water resources management platform built with an ASP.NET Core 10 API backend and Angular 22 frontend. Provides watershed data visualization, time-series analysis, paired regression analysis, and diversion scenario tools. Deployed to Azure Kubernetes Service (AKS) with Helm, using Azure SQL Database. Map layers are served by the API from spatial data in that database.
 
 ## Tech Stack
 
 | Layer          | Technology                                                    |
 |----------------|---------------------------------------------------------------|
-| Backend        | .NET 8 / ASP.NET Core Web API / C#                           |
-| Frontend       | Angular 20 / TypeScript 5.9 / Node v24 (see `.nvmrc`)        |
+| Backend        | .NET 10 / ASP.NET Core Web API / C#                          |
+| Frontend       | Angular 22 / TypeScript 6.0 / Node v24 (see `.nvmrc`)        |
 | Database       | Azure SQL Server (SQL Server Database Project / DACPAC)       |
-| ORM            | Entity Framework Core 8                                       |
+| ORM            | Entity Framework Core 10                                      |
 | Auth           | Auth0 (JWT Bearer tokens)                                     |
-| Maps           | Leaflet + Esri Leaflet + GeoServer (kartoza/geoserver:2.28.0) |
+| Maps           | MapLibre GL, with layers served by the API (Nebula.MapLayers) |
 | UI             | PrimeNG 20, ng-bootstrap 19, ag-grid 34, Bootstrap 5         |
-| Rich Text      | TinyMCE 8                                                     |
+| Rich Text      | Tiptap 3 (`esa-rich-text-editor` in `shared/components`)      |
 | Charts         | Vega / Vega-Lite                                              |
 | Infrastructure | Terraform (Azure), Helm, Docker, Azure DevOps CI/CD          |
 | Monitoring     | Datadog synthetic tests, Serilog structured logging           |
@@ -24,12 +24,12 @@ A water resources management platform built with an ASP.NET Core 8 API backend a
 
 ```
 Nebula.API/           - ASP.NET Core Web API (controllers, services, config)
+Nebula.MapLayers/     - Map layers served by the API as vector tiles and GeoJSON (see its README)
 Nebula.EFModels/      - Entity Framework Core models & DbContext
 Nebula.Models/        - DTOs and helper classes
 Nebula.Database/      - SQL Server Database Project (.sqlproj / DACPAC)
 Nebula.Tests/         - MSTest backend tests
-Nebula.Web/           - Angular 20 frontend SPA
-Nebula.GeoServer/     - GeoServer configuration & data directory
+Nebula.Web/           - Angular 22 frontend SPA
 Build/                - PowerShell build scripts, scaffolding, CI/CD pipeline
 charts/               - Helm chart for AKS deployment
 docker-compose/       - Docker Compose for local API development
@@ -175,7 +175,7 @@ Nebula.Web/src/app/
 5. Web: `cd Nebula.Web && npm install && npm start`
 
 ### Deployment Pipeline (Azure DevOps)
-`Build/azure-pipelines.yml` - Stages: BuildDB -> Test -> BuildWeb (Docker) -> BuildTerraform -> DeployTerraform -> DeployDB (DACPAC) -> DeployGeoServer -> DeployHelm (AKS)
+`Build/azure-pipelines.yml` - Stages: BuildDB -> Test -> BuildWeb (Docker) -> BuildTerraform -> DeployTerraform -> DeployDB (DACPAC) -> DeployHelm (AKS)
 
 ### Key Config Files
 - `docker-compose/.env.template` - Local environment variables

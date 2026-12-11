@@ -5,6 +5,7 @@ api/api.ts
 api/custom-page.service.ts
 api/custom-rich-text.service.ts
 api/field-definition.service.ts
+api/map-layers.service.ts
 api/menu-item.service.ts
 api/role.service.ts
 api/system-info.service.ts
@@ -22,9 +23,18 @@ model/custom-rich-text-dto.ts
 model/custom-rich-text-type-dto.ts
 model/field-definition-dto.ts
 model/field-definition-type-dto.ts
+model/map-layer-feature-collection-dto.ts
+model/map-layer-feature-dto.ts
+model/map-layer-feature-ids-dto.ts
+model/map-layer-key.ts
+model/map-layer-manifest-dto.ts
+model/map-layer-manifest-item-dto.ts
 model/menu-item-dto.ts
 model/models.ts
+model/problem-details.ts
+model/refresh-pattern.ts
 model/role-dto.ts
+model/serving-mode.ts
 model/system-info-dto.ts
 model/unassigned-user-report-dto.ts
 model/user-dto.ts

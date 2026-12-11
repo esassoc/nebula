@@ -1,0 +1,3 @@
+# Map label glyphs (Nebula.Web/src/assets/glyphs). Some are small enough to pass for text, and a changed
+# line ending breaks them.
+*.pbf binary

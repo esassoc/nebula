@@ -91,6 +91,32 @@ public class RichTextSanitizerTests
     }
 
     [TestMethod]
+    public void KeepsEditorTableMarkup()
+    {
+        // What the rich-text editor's table extension writes: a colgroup with per-column widths, and colwidth on resized cells.
+        const string html =
+            "<table style=\"min-width: 75px\"><colgroup><col style=\"width: 120px\"><col style=\"min-width: 25px\"><col style=\"min-width: 25px\"></colgroup>" +
+            "<tbody><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"120\"><p>h</p></th><th colspan=\"2\" rowspan=\"1\"><p>h</p></th></tr></tbody></table>";
+
+        var result = RichTextSanitizer.Sanitize(html);
+
+        Assert.AreEqual(html, result);
+    }
+
+    [TestMethod]
+    public void KeepsEditorInlineMarks()
+    {
+        // Underline, strike and inline code as the rich-text editor writes them, and a link it has given a target and rel.
+        const string html =
+            "<p style=\"text-align: right\"><u>underline</u> <s>strike</s> <code>code</code> " +
+            "<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://example.com/\">site</a></p>";
+
+        var result = RichTextSanitizer.Sanitize(html);
+
+        Assert.AreEqual(html, result);
+    }
+
+    [TestMethod]
     public void KeepsTinyMceTableAndImageStyles()
     {
         const string html =

@@ -29,12 +29,6 @@ public partial class NebulaDbContext : DbContext
 
     public virtual DbSet<Watershed> Watersheds { get; set; }
 
-    public virtual DbSet<vGeoServerBackbone> vGeoServerBackbones { get; set; }
-
-    public virtual DbSet<vGeoServerRegionalSubbasin> vGeoServerRegionalSubbasins { get; set; }
-
-    public virtual DbSet<vGeoServerWatershed> vGeoServerWatersheds { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<BackboneSegment>(entity =>
@@ -101,23 +95,6 @@ public partial class NebulaDbContext : DbContext
         modelBuilder.Entity<Watershed>(entity =>
         {
             entity.HasKey(e => e.WatershedID).HasName("PK_Watershed_WatershedID");
-        });
-
-        modelBuilder.Entity<vGeoServerBackbone>(entity =>
-        {
-            entity.ToView("vGeoServerBackbones");
-        });
-
-        modelBuilder.Entity<vGeoServerRegionalSubbasin>(entity =>
-        {
-            entity.ToView("vGeoServerRegionalSubbasins");
-
-            entity.Property(e => e.RegionalSubbasinID).ValueGeneratedOnAdd();
-        });
-
-        modelBuilder.Entity<vGeoServerWatershed>(entity =>
-        {
-            entity.ToView("vGeoServerWatersheds");
         });
 
         OnModelCreatingPartial(modelBuilder);

@@ -29,13 +29,13 @@ spec:
   tls:
     - secretName: nebula-web-tls
       hosts:
-        - {{ .Values.global.domains.web }}
+        - {{ .Values.global.domainsLegacy.web }}
   {{ if eq .Values.global.env.name "prod" }}
         - smartwatershednetwork.org
         - swn.yachats.sitkatech.com
   {{- end }}
   rules:
-    - host: {{ .Values.global.domains.web }}
+    - host: {{ .Values.global.domainsLegacy.web }}
       http:
         paths:
           - path: /

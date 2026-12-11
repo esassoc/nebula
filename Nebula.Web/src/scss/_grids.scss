@@ -9,7 +9,10 @@ $grid-header-background: #0099ab;
 );
 
 .ag-theme-balham {
+    // The header's rows and their wrappers paint themselves with this variable, on top of .ag-header, so the colour
+    // is set through it. It is set on the header only: the theme uses the same variable for other parts of the grid.
     .ag-header {
+        --ag-header-background-color: #{$grid-header-background};
         background-color: $grid-header-background;
     }
 
