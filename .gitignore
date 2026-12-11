@@ -23,3 +23,5 @@ Nebula.Web/.vscode
 /Build/secrets.ini
 /Build/temp/NebulaDB.bacpac
 Nebula.Tests/environment.json
+# Terraform working directories (downloaded providers and modules)
+.terraform/
