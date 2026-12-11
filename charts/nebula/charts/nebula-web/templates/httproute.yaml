@@ -1,0 +1,28 @@
+{{- if .Values.httproute.enabled }}
+# Route on the in-cluster Envoy (apps-gateway), which sits behind Application
+# Gateway for Containers. Hostnames come from global.domainsAgc; the Ingress
+# stays on global.domainsLegacy until deploy two (compass deploying-to-agc/nebula.md).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "web.fullname" . }}
+  labels:
+    {{- include "web.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+  - name: {{ .Values.httproute.gateway.name }}
+    namespace: {{ .Values.httproute.gateway.namespace }}
+  hostnames:
+  - {{ .Values.global.domainsAgc.web | quote }}
+  {{- if eq .Values.global.env.name "prod" }}
+  - "smartwatershednetwork.org"
+  {{- end }}
+  rules:
+  - matches:
+    - path: {type: PathPrefix, value: /}
+    backendRefs:
+    - name: {{ include "web.fullname" . }}
+      port: {{ .Values.service.port }}
+    timeouts:
+      request: {{ .Values.httproute.requestTimeout | default "60s" }}
+{{- end }}

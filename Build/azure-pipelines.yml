@@ -21,6 +21,12 @@ variables:
   # domainApi: 'api-nebula.esa-$(Environment).sitkatech.com' # this is now in a pipeline variable
   # domainWeb: 'nebula.esa-$(Environment).sitkatech.com' # this is now in a pipeline variable
 
+  # AGC names for QA, in the platform zone (compass deploying-to-agc/nebula.md).
+  # Used only when Environment is qa; prod keeps its smartwatershednetwork.org
+  # names. See Build/agc-hostnames.yml.
+  domainWebAgcQa: 'nebula.$(Environment).esassoc.dev'
+  domainApiAgcQa: 'api-nebula.$(Environment).esassoc.dev'
+
 
 resources:
   repositories:
@@ -161,8 +167,10 @@ stages:
         KeyVaultName: '$(spokeKeyVaultName)'
         SecretsFilter: '*'
         RunAsPreJob: true
-    
-    - template: azure-pipelines/templates/terraform/terraform.yml@BuildTemplates 
+
+    - template: agc-hostnames.yml
+
+    - template: azure-pipelines/templates/terraform/terraform.yml@BuildTemplates
       parameters: 
         ServiceConnectionName: "$(azureSubscription)"
         TfStateStorageAccountName: "$(tfStateStorageAccountName)"
@@ -183,8 +191,8 @@ stages:
           -var "aspNetEnvironment=$(aspNetEnvironment)"
           -var "datadogApiKey=$(kv-datadogApiKey)"
           -var "datadogAppKey=$(kv-datadogAppKey)"
-          -var "domainApi=$(domainApi)"
-          -var "domainWeb=$(domainWeb)"
+          -var "domainApi=$(helmDomainApi)"
+          -var "domainWeb=$(helmDomainWeb)"
           -var "environment=$(Environment)"
           -var "databaseName=$(databaseName)"
           -var "databaseEdition=$(databaseEdition)"
@@ -568,6 +576,8 @@ stages:
               kubernetesCluster: '$(kv-kubernetesCluster)'
               command: login
 
+          - template: agc-hostnames.yml
+
           - task: HelmDeploy@0
             displayName: 'helm dependency update'
             inputs:
@@ -595,8 +605,14 @@ stages:
               # Vault at startup via workload identity, so Helm carries only the
               # vault name and the (non-secret) identity ids.
               overrideValues: |
-                global.domains.api="$(domainApi)"
-                global.domains.web="$(domainWeb)"
+                global.domains.api="$(helmDomainApi)"
+                global.domains.web="$(helmDomainWeb)"
+                global.domainsLegacy.api="$(domainApi)"
+                global.domainsLegacy.web="$(domainWeb)"
+                global.domainsAgc.api="$(helmDomainApiAgc)"
+                global.domainsAgc.web="$(helmDomainWebAgc)"
+                api.ingress.enabled=$(helmIngressEnabled)
+                web.ingress.enabled=$(helmIngressEnabled)
                 global.env.name="$(Environment)"
                 global.env.keyVaultName="$(keyVaultName)"
                 global.workloadIdentity.clientId="$(WORKLOAD_IDENTITY_CLIENT_ID)"
