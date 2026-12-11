@@ -9,7 +9,17 @@ global:
     auth0Audience: ""
     auth0Domain: ""
     auth0ClientId: ""
+  # What the apps advertise (SPA API URL, WEB_URL). The pipeline sets these from
+  # the old names or the AGC names depending on the onAgc toggle.
   domains:
+    api: "internalapi-nebula.aks-qa.sitkatech.com"
+    web: "nebula.aks-qa.sitkatech.com"
+  # Where the AGIC Ingresses listen, pinned to today's names until deploy two.
+  domainsLegacy:
+    api: "internalapi-nebula.aks-qa.sitkatech.com"
+    web: "nebula.aks-qa.sitkatech.com"
+  # Where the HTTPRoutes on apps-gateway listen (AGC).
+  domainsAgc:
     api: "internalapi-nebula.aks-qa.sitkatech.com"
     web: "nebula.aks-qa.sitkatech.com"
   # The user-assigned managed identity the API ServiceAccount federates to.
@@ -63,6 +73,14 @@ api:
       cert-manager.io/issue-temporary-certificate: "true"
       appgw.ingress.kubernetes.io/connection-draining: "true"
       appgw.ingress.kubernetes.io/connection-draining-timeout: "30"
+  # HTTPRoute on apps-gateway (in-cluster Envoy behind AGC). Hostname from
+  # global.domainsAgc.api. 300s matches the Ingress request-timeout.
+  httproute:
+    enabled: true
+    gateway:
+      name: apps-gateway
+      namespace: default
+    requestTimeout: 300s
   autoscaling:
     enabled: false
     minReplicas: 1
@@ -119,6 +137,14 @@ web:
       cert-manager.io/issue-temporary-certificate: "true"
       appgw.ingress.kubernetes.io/connection-draining: "true"
       appgw.ingress.kubernetes.io/connection-draining-timeout: "30"
+  # HTTPRoute on apps-gateway (in-cluster Envoy behind AGC). Hostname from
+  # global.domainsAgc.web. 300s matches the Ingress request-timeout.
+  httproute:
+    enabled: true
+    gateway:
+      name: apps-gateway
+      namespace: default
+    requestTimeout: 300s
   autoscaling:
     enabled: false
     minReplicas: 1
