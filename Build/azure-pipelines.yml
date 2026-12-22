@@ -286,7 +286,8 @@ stages:
             inputs:
               azureSubscription: "$(azureSubscription)"
               KeyVaultName: '$(spokeKeyVaultName)'
-              SecretsFilter: '*'
+              # Names only: every step signs in to SQL with the service connection's Entra token.
+              SecretsFilter: 'kv-dbServerName,kv-elasticPoolName'
               RunAsPreJob: true
           
           - task: DownloadPipelineArtifact@2
@@ -299,15 +300,16 @@ stages:
               path: '$(Pipeline.Workspace)/bacpac'
             condition: and(succeeded(), eq(variables['restoreDatabase'], true))
           
-          - template: azure-pipelines/templates/database/db-deploy-template.yml@BuildTemplates 
+          # Deploys, and on a restore swaps in the prod backup, signed in with the service
+          # connection's Entra token. It creates no SQL login; the identity and group grants
+          # below are the only database users the release manages, and both are idempotent,
+          # so a QA restore gets QA's own users back.
+          - template: azure-pipelines/templates/database/db-deploy-entra.yml@BuildTemplates
             parameters:
               subscription: '$(azureSubscription)'
               serverName: '$(kv-dbServerName).database.windows.net'
               databaseName: '$(databaseName)'
-              databaseEdition: '$(databaseEdition)'
               elasticPoolName: '$(kv-elasticPoolName)'
-              sqlAdministratorUsername: '$(kv-sqlAdministratorUsername)'
-              sqlAdministratorPassword: '$(kv-sqlAdministratorPassword)'
               bacpacFile: '$(Pipeline.Workspace)/bacpac/$(databaseName).bacpac'
               dacpacFile: '$(Pipeline.Workspace)/Database/Nebula.Database.dacpac'
               projectResourceGroupName: '$(resourceGroupName)'
